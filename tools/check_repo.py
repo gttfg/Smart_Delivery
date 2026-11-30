@@ -10,7 +10,8 @@ SKETCH = "hardware-control/Phase1Sensor/Phase1Sensor.ino"
 REQUIRED = [
     "README.md", "AGENTS.md", "CLAUDE.md", "docs/product.md", RULES,
     "docs/architecture.md", "docs/plan.md", "docs/decisions.md", SKETCH,
-    "sensor-web/index.html", "sensor-web/styles.css", "sensor-web/app.js",
+    "sensor-web/index.html", "sensor-web/history.html",
+    "sensor-web/styles.css", "sensor-web/app.js",
 ]
 
 

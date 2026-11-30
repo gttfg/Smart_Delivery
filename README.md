@@ -64,7 +64,7 @@ Smart Delivery Box는 배달 중 급정거·급커브·충격으로 음식물이
 - 장치 연결, 배터리, 오늘의 운행 요약
 - 운행 시간과 운전 시작·종료 버튼
 - 기울기와 충격 강도 표시 영역
-- 충돌·급정거·급커브 운행 타임라인
+- 별도 운행 기록 페이지의 충돌·급정거·급커브 타임라인
 - 안전 점수와 주의 운전 구간 안내
 - 데스크톱·모바일 반응형 레이아웃
 
@@ -171,7 +171,7 @@ Smart Delivery Box는 배달 중 급정거·급커브·충격으로 음식물이
 | 1차 프로토타입 배선과 실험 | [phase1-prototype.md](./docs/research/phase1-prototype.md) |
 | AI 작업 규칙 | [AGENTS.md](./AGENTS.md) |
 
-- `docs/screens.md` 없음: 현재 화면이 하나이며 구성은 product.md 5절에 있음
+- `docs/screens.md` 없음: 현재 화면이 두 개이며 구성은 product.md 5절에 있음
 - `docs/meetings/` 없음: 저장소에 옮길 회의 기록이 아직 없음
 
 ### 저장소 검사

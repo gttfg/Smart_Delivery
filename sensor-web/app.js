@@ -1,4 +1,4 @@
-// 운행 시작·종료, 타이머, 날짜, 운행 기록 저장. 센서 데이터는 다루지 않는다.
+// 모든 화면: 날짜. 대시보드: 운행 시작·종료, 타이머, 운행 기록 저장. 센서 데이터는 다루지 않는다.
 (() => {
   "use strict";
 
@@ -73,6 +73,8 @@
     const active = state.activeSince !== null;
 
     setText(els.date, `${today.getMonth() + 1}월 ${today.getDate()}일 · ${WEEKDAYS[today.getDay()]}요일`);
+    if (!els.start) return;
+
     setText(els.count, `${state.drives.filter((d) => isSameDay(d.start, now)).length}건`);
     setText(els.timer, formatDuration(active ? now - state.activeSince : 0));
     setText(els.title, active ? "운행 기록 중" : "새 운행 기록");
@@ -105,6 +107,10 @@
         (storageOk ? "" : " 브라우저에 저장하지 못해 새로고침하면 사라집니다.")
     );
   }
+
+  render();
+  setInterval(render, 250);
+  if (!els.start) return; // 운행 기록 페이지
 
   els.start.addEventListener("click", () => {
     if (pressing) return;
@@ -149,5 +155,4 @@
   load();
   if (state.activeSince !== null) showActiveMessage();
   render();
-  setInterval(render, 250);
 })();

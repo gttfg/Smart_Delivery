@@ -820,7 +820,7 @@ svg {
 }
 
 .history-card {
-  margin-top: 22px;
+  margin-top: 34px;
   border-radius: var(--radius-lg);
   padding: 27px 30px 29px;
 }
@@ -1274,7 +1274,7 @@ svg {
     z-index: 20;
     display: grid;
     min-height: 70px;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     border-top: 1px solid var(--line);
     background: rgba(207, 48, 44, 0.97);
     backdrop-filter: blur(18px);
