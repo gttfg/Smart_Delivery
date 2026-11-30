@@ -20,6 +20,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html {
   scroll-behavior: smooth;
 }
@@ -892,6 +896,10 @@ svg {
   line-height: 1;
 }
 
+.drive-score strong b {
+  font-weight: inherit;
+}
+
 .drive-score strong small {
   margin-left: 3px;
   color: var(--muted);
@@ -952,12 +960,12 @@ svg {
   background: #eee4de;
 }
 
-.timeline-track::before {
+.timeline-track.has-caution::before {
   position: absolute;
   inset: 0 auto 0 0;
   width: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #f3e5df, #f8c23d 52%, #f3e5df 66%);
+  background: linear-gradient(90deg, #f3e5df, #f8c23d var(--caution-center), #f3e5df var(--caution-end));
   content: "";
   opacity: 0.8;
 }
@@ -1024,13 +1032,32 @@ svg {
 }
 
 .timeline-ticks {
-  display: flex;
+  position: relative;
+  height: 16px;
   margin-top: 39px;
-  justify-content: space-between;
   color: #9b8c87;
   font-family: "Segoe UI", sans-serif;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
+}
+
+.timeline-ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.timeline-ticks span:first-child {
+  transform: none;
+}
+
+.timeline-ticks span:last-child {
+  transform: translateX(-100%);
+}
+
+.timeline-note {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .analysis-grid {
@@ -1214,10 +1241,6 @@ svg {
   padding: 0 22px 10px;
 }
 
-.drive-list[hidden] {
-  display: none;
-}
-
 .drive-list p {
   margin: 16px 0 6px;
   color: var(--muted);
@@ -1252,17 +1275,31 @@ svg {
   font-weight: 600;
 }
 
-.drive-list .is-current td {
-  background: #fff8e6;
-}
-
 .drive-list .is-empty {
   color: var(--muted);
 }
 
-.drive-start-cell > span:first-child {
+.drive-list tbody tr {
+  cursor: pointer;
+}
+
+.drive-list tbody tr:hover td {
+  background: #fff4ee;
+}
+
+.drive-list tbody tr.is-current td {
+  background: #fff8e6;
+}
+
+.drive-row-button {
   margin-right: 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
   font-weight: 700;
+  padding: 0;
+  text-align: left;
 }
 
 .drive-tag {

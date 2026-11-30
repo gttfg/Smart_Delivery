@@ -78,22 +78,22 @@
               <span class="section-kicker">DRIVE ANALYSIS</span>
               <h2 id="history-title">운행 타임라인</h2>
             </div>
-            <span class="preview-badge">화면 예시</span>
+            <span class="preview-badge" id="drive-badge">화면 예시</span>
           </div>
 
           <div class="trip-overview">
             <div>
-              <span>최근 운행</span>
-              <strong>11월 24일 · 14:32 출발</strong>
-              <p>총 운행 시간 38분 24초</p>
+              <span id="trip-label">최근 운행</span>
+              <strong id="trip-start" aria-live="polite"></strong>
+              <p id="trip-length"></p>
               <button class="drive-list-toggle" id="drive-list-toggle" type="button" aria-expanded="false" aria-controls="drive-list">
                 <span>이전 운행 보기</span>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
               </button>
             </div>
-            <div class="drive-score" aria-label="안전 운전 점수 78점">
+            <div class="drive-score">
               <span>안전 점수</span>
-              <strong>78<small>점</small></strong>
+              <strong><b id="trip-score"></b><small id="trip-score-unit">점</small></strong>
             </div>
           </div>
 
@@ -119,23 +119,11 @@
               <span><i class="event-dot curve"></i>급커브</span>
             </div>
 
-            <div class="timeline" aria-label="38분 24초 운행 중 발생한 이벤트 예시">
-              <div class="timeline-track">
-                <div class="caution-range" style="left: 45%; width: 16%" aria-hidden="true"></div>
-                <span class="timeline-event brake-event" style="left: 21%">
-                  <i></i><b>08:12</b><em>급정거</em>
-                </span>
-                <span class="timeline-event curve-event" style="left: 51%">
-                  <i></i><b>19:40</b><em>급커브</em>
-                </span>
-                <span class="timeline-event collision-event" style="left: 81%">
-                  <i></i><b>31:08</b><em>충돌</em>
-                </span>
-              </div>
-              <div class="timeline-ticks" aria-hidden="true">
-                <span>00:00</span><span>10:00</span><span>20:00</span><span>30:00</span><span>38:24</span>
-              </div>
+            <div class="timeline" id="timeline" role="img">
+              <div class="timeline-track" id="timeline-track"></div>
+              <div class="timeline-ticks" id="timeline-ticks" aria-hidden="true"></div>
             </div>
+            <p class="timeline-note" id="timeline-note" hidden></p>
           </div>
 
           <div class="analysis-grid">
@@ -143,30 +131,30 @@
               <span class="summary-icon">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-2 7H5l5 3-2 9 6-7h5l-4-3 3-6-5 3V2Z" /></svg>
               </span>
-              <div><span>충돌 감지</span><strong>1회</strong><small>31분 구간</small></div>
+              <div><span>충돌 감지</span><strong id="collision-count"></strong><small id="collision-when"></small></div>
             </article>
             <article class="event-summary brake-summary">
               <span class="summary-icon">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16M7 13h10M9 9h6M12 4v5" /></svg>
               </span>
-              <div><span>급정거</span><strong>1회</strong><small>8분 구간</small></div>
+              <div><span>급정거</span><strong id="brake-count"></strong><small id="brake-when"></small></div>
             </article>
             <article class="event-summary curve-summary">
               <span class="summary-icon">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-6 2-10 8-10h6M15 5l4 4-4 4" /></svg>
               </span>
-              <div><span>급커브</span><strong>1회</strong><small>19분 구간</small></div>
+              <div><span>급커브</span><strong id="curve-count"></strong><small id="curve-when"></small></div>
             </article>
           </div>
 
-          <div class="caution-advice">
+          <div class="caution-advice" id="caution" hidden>
             <span class="advice-icon">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.8 19h18.4L12 3Z" /><path d="M12 9v4M12 16.5v.5" /></svg>
             </span>
             <div>
               <span>주의 운전 구간</span>
-              <strong>18분~22분 구간에서 미리 감속하세요.</strong>
-              <p>좌우 기울기 변화가 큰 커브 구간입니다. 진입 전에 속도를 줄이면 배송물 흔들림을 줄일 수 있어요.</p>
+              <strong id="caution-title"></strong>
+              <p id="caution-text"></p>
             </div>
           </div>
         </section>
@@ -177,7 +165,7 @@
               <span class="section-kicker">TILT ANALYSIS</span>
               <h2 id="tilt-title">기울기 변화</h2>
             </div>
-            <span class="preview-badge">화면 예시</span>
+            <span class="preview-badge" id="tilt-badge">화면 예시</span>
           </div>
           <div id="tilt-chart"></div>
         </section>
@@ -195,8 +183,8 @@
       </a>
     </nav>
     <script src="app.js"></script>
-    <script src="drive-list.js"></script>
-    <script src="tilt-sample.js"></script>
     <script src="tilt-chart.js"></script>
+    <script src="drive-samples.js"></script>
+    <script src="history.js"></script>
   </body>
 </html>

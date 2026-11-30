@@ -1,4 +1,4 @@
-// 운행별 기울기 그래프. 데이터 형식은 tilt-sample.js를 따른다.
+// 운행별 기울기 그래프. 데이터 형식은 drive-samples.js를 따른다.
 (() => {
   "use strict";
 
@@ -258,6 +258,4 @@
   }
 
   window.renderTiltChart = renderTiltChart;
-  const root = document.getElementById("tilt-chart");
-  if (root && window.TILT_SAMPLE) renderTiltChart(root, window.TILT_SAMPLE);
 })();
