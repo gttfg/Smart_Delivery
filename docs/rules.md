@@ -47,7 +47,7 @@ void controlMotor(const SensorData& body, const SensorData& tray,
 
 ## 3. 1차 프로토타입 기준값
 
-`Phase1Sensor.ino`의 상수이다. 실험용 초기값이며 실제 사고 판정 기준이 아니다.
+`Phase1Sensor.ino`의 상수이며 `TILT_LIMIT`는 기울기 그래프(`sensor-web/tilt-chart.js`)도 사용한다. 실험용 초기값이며 실제 사고 판정 기준이 아니다.
 
 | 상수 | 값 | 의미 |
 | --- | --- | --- |

@@ -1153,6 +1153,220 @@ svg {
   line-height: 1.6;
 }
 
+.tilt-card {
+  --series-roll: #257de0;
+  --series-pitch: #008a17;
+  margin-top: 22px;
+}
+
+.tilt-legend {
+  display: flex;
+  margin-top: 20px;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.tilt-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tilt-key {
+  display: inline-block;
+  width: 16px;
+  flex: none;
+  border-top: 2px solid;
+}
+
+.tilt-key.roll {
+  border-color: var(--series-roll);
+}
+
+.tilt-key.pitch {
+  border-color: var(--series-pitch);
+}
+
+.tilt-key.limit {
+  border-top: 1px dashed #9a5b00;
+}
+
+.tilt-plot {
+  position: relative;
+  margin-top: 12px;
+  border-radius: 12px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.tilt-plot:focus-visible {
+  outline: 3px solid rgba(248, 194, 61, 0.72);
+  outline-offset: 3px;
+}
+
+.tilt-plot .grid {
+  stroke: #efe6e1;
+}
+
+.tilt-plot .limit {
+  stroke: #9a5b00;
+  stroke-dasharray: 5 4;
+}
+
+.tilt-plot .series {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.tilt-plot .series.roll {
+  stroke: var(--series-roll);
+}
+
+.tilt-plot .series.pitch {
+  stroke: var(--series-pitch);
+}
+
+.tilt-plot .dot {
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.tilt-plot .dot.roll {
+  fill: var(--series-roll);
+}
+
+.tilt-plot .dot.pitch {
+  fill: var(--series-pitch);
+}
+
+.tilt-plot .event-line {
+  stroke: #d8c9c2;
+}
+
+.tilt-plot .event-mark {
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.tilt-plot .event-mark.collision {
+  fill: var(--green);
+}
+
+.tilt-plot .event-mark.brake {
+  fill: var(--green-deep);
+}
+
+.tilt-plot .event-mark.curve {
+  fill: var(--amber);
+}
+
+.tilt-plot .cursor line {
+  stroke: var(--muted);
+}
+
+.tilt-plot text {
+  fill: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tilt-plot .event-label,
+.tilt-plot .peak {
+  fill: var(--text);
+  font-weight: 700;
+}
+
+.tilt-plot .peak {
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-linejoin: round;
+  stroke-width: 4px;
+}
+
+.tilt-tooltip {
+  position: absolute;
+  z-index: 2;
+  top: 40px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  padding: 10px 12px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.tilt-tooltip-time {
+  font-weight: 600;
+}
+
+.tilt-tooltip-row {
+  display: flex;
+  margin-top: 5px;
+  align-items: center;
+  gap: 7px;
+}
+
+.tilt-tooltip-row strong {
+  color: var(--text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tilt-tooltip-row em {
+  color: #8d5a00;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.tilt-empty {
+  color: var(--muted);
+}
+
+.tilt-table {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tilt-table summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.tilt-table-scroll {
+  max-height: 260px;
+  margin-top: 10px;
+  overflow: auto;
+}
+
+.tilt-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.tilt-table th,
+.tilt-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 7px 8px;
+  text-align: left;
+}
+
+.tilt-table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  color: var(--text);
+}
+
 .mobile-nav {
   display: none;
 }
