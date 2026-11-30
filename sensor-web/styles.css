@@ -416,6 +416,12 @@ svg {
   background: currentColor;
 }
 
+.state-badge.is-active {
+  border-color: rgba(207, 48, 44, 0.35);
+  background: rgba(207, 48, 44, 0.1);
+  color: var(--green-deep);
+}
+
 .drive-visual {
   position: relative;
   z-index: 1;
@@ -555,6 +561,18 @@ svg {
   box-shadow: 0 12px 34px rgba(207, 48, 44, 0.2);
 }
 
+.button:not(:disabled) {
+  cursor: pointer;
+}
+
+.button-start:disabled,
+.button-stop:disabled {
+  border: 1px solid var(--line);
+  background: #f6f0ed;
+  box-shadow: none;
+  color: #9b8e89;
+}
+
 .button-start .button-icon {
   background: rgba(0, 0, 0, 0.1);
 }
@@ -564,9 +582,9 @@ svg {
 }
 
 .button-stop {
-  border: 1px solid var(--line);
-  background: #f6f0ed;
-  color: #9b8e89;
+  border: 1px solid var(--text);
+  background: var(--text);
+  color: #fff;
 }
 
 .button-stop .button-icon {
