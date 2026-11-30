@@ -14,7 +14,6 @@
   --blue: #e5a423;
   --radius-lg: 24px;
   --radius-md: 18px;
-  --shadow: 0 20px 70px rgba(0, 0, 0, 0.25);
 }
 
 * {
@@ -350,12 +349,12 @@ svg {
 .history-card {
   border: 1px solid var(--line);
   background: var(--surface);
-  box-shadow: var(--shadow);
 }
 
 .drive-card {
   position: relative;
-  min-height: 570px;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   border-radius: var(--radius-lg);
   background:
@@ -425,7 +424,7 @@ svg {
 .drive-visual {
   position: relative;
   z-index: 1;
-  height: 207px;
+  flex: 1 0 207px;
   margin: 7px -32px -2px;
   overflow: hidden;
 }
@@ -439,20 +438,20 @@ svg {
 .orbit-large {
   width: 360px;
   height: 360px;
-  top: -72px;
+  top: calc(50% - 175px);
   left: calc(50% - 180px);
 }
 
 .orbit-small {
   width: 230px;
   height: 230px;
-  top: -8px;
+  top: calc(50% - 111px);
   left: calc(50% - 115px);
 }
 
 .route-line {
   position: absolute;
-  inset: 24px 0 auto;
+  inset: calc(50% - 79px) 0 auto;
   width: 100%;
   height: 190px;
   fill: none;
@@ -470,7 +469,7 @@ svg {
 
 .package-symbol {
   position: absolute;
-  top: 54px;
+  top: calc(50% - 49px);
   left: 50%;
   display: grid;
   width: 84px;
@@ -524,6 +523,7 @@ svg {
   position: relative;
   z-index: 2;
   display: grid;
+  width: 100%;
   max-width: 580px;
   margin: 29px auto 0;
   grid-template-columns: 1fr 1fr;
@@ -801,7 +801,6 @@ svg {
 .history-card {
   margin-top: 22px;
   border-radius: var(--radius-lg);
-  box-shadow: none;
   padding: 27px 30px 29px;
 }
 
@@ -1212,12 +1211,11 @@ svg {
   }
 
   .drive-card {
-    min-height: auto;
     padding: 23px 20px 24px;
   }
 
   .drive-visual {
-    height: 192px;
+    flex-basis: 192px;
     margin-inline: -20px;
   }
 
