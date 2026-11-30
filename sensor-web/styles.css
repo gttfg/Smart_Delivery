@@ -34,6 +34,11 @@ body {
   color: var(--text);
   font-family: "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif;
   font-size: 16px;
+  /* 글자를 눌러도 입력 커서나 선택 표시가 나타나지 않게 한다. */
+  caret-color: transparent;
+  cursor: default;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 button,
