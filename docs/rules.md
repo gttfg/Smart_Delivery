@@ -1,0 +1,82 @@
+# 규칙과 데이터 계약
+
+> 종류: 현재 정답. 여러 모듈이 함께 기대는 기준이다.
+> 이 문서를 바꾸는 PR은 관련 코드와 `tools/check_repo.py`를 함께 확인하고, 머지 전에 팀장에게 알린다.
+
+## 1. 좌표계와 단위
+
+상태: 팀 확정 전 초안
+
+- 차량 기준 X 전방, Y 좌측, Z 상방의 오른손 좌표계
+- Roll은 X축, Pitch는 Y축의 오른손 양의 회전
+- 가속도 g, 각속도 deg/s, 각도 deg, 저크 g/s
+- 측정 시각은 `micros()`, 시간 차이는 unsigned 차이를 초로 변환
+- 센서 주소: 본체 A `0x68`, 받침대 B `0x69`
+
+## 2. 공통 인터페이스
+
+상태: 팀 확정 전 초안. 아직 구현 파일은 없다.
+
+```cpp
+struct SensorData {
+    float ax, ay, az;                   // 교정된 가속도 (g), 중력 포함
+    float gx, gy, gz;                   // 각속도 (deg/s)
+    float pitch, roll;                  // 지면 기준 자세 (deg)
+    float linearAx, linearAy, linearAz; // 중력 제거 추정치 (g)
+    uint32_t timestampUs;               // 측정 시각 (micros)
+    bool valid;
+};
+
+struct ImpactData {
+    bool detected;                      // 충격 후보 여부
+    float magnitude;                    // 합성 가속도 (g), 중력 포함
+    float jerkX, jerkY, jerkZ;          // 이동 가속도 변화율 (g/s)
+    int level;                          // 0 정상, 1 약, 2 강
+};
+
+struct TargetAngle {
+    float pitch, roll;                  // 지면 기준 받침대 목표각 (deg)
+};
+
+SensorData readSensor(uint8_t address);
+ImpactData detectImpact(const SensorData& body);
+TargetAngle calculateTarget(const SensorData& body, const ImpactData& impact);
+void controlMotor(const SensorData& body, const SensorData& tray,
+                  const TargetAngle& target);
+```
+
+## 3. 1차 프로토타입 기준값
+
+`Phase1Sensor.ino`의 상수이다. 실험용 초기값이며 실제 사고 판정 기준이 아니다.
+
+| 상수 | 값 | 의미 |
+| --- | --- | --- |
+| `TILT_LIMIT` | 15.0 | Roll 또는 Pitch 절댓값 기울기 경고 (deg) |
+| `IMPACT_LIMIT` | 2.5 | 이상이면 충격 후보 (g) |
+| `LOW_G_LIMIT` | 0.3 | 이하이면 저중력 후보 (g) |
+| `SAMPLE_US` | 10000 | 센서 읽기 주기 (us) |
+| `PRINT_MS` | 100 | 시리얼 출력 주기 (ms) |
+| `ALERT_MS` | 1000 | 충격·저중력 경고 유지 시간 (ms) |
+
+LED: 정상 꺼짐, 기울기 경고 느린 점멸, 충격·저중력 후보 빠른 점멸, 센서 읽기 오류 켜짐, 초기화 오류 점멸 반복.
+
+## 4. 시리얼 출력
+
+115200 baud. 아래 헤더 뒤에 CSV 한 줄이 한 측정이다.
+
+```csv
+ms,ax_g,ay_g,az_g,gx_dps,gy_dps,gz_dps,A_g,roll,pitch,targetRoll,targetPitch,impact,lowG
+```
+
+## 5. 모듈 경계
+
+상태: 팀 확정 전 초안
+
+- 서보 명령은 모터 제어 모듈만 내린다.
+- 충격 감지는 결과만 반환하고 모터를 제어하지 않는다.
+- 목표각은 충격 대응 모듈이 정하며 `Servo.write()`를 호출하지 않는다.
+- `setup()`과 `loop()`는 통합 스케치에만 둔다. 센서만 쓰는 초기 테스트 스케치는 예외이다.
+- I2C 오류 시 안전 상태로 전환하고 오래된 값으로 제어하지 않는다.
+- 서보는 별도 5~6V 적정 전류 전원을 쓰고 Uno와 GND를 공유한다. Uno 5V 핀으로 구동하지 않는다.
+
+미확인 (Q-05): 1차 코드는 필터링한 겉보기 중력 방향을 센서 좌표계 목표각으로 출력한다. 위 인터페이스는 지면 기준 목표각을 요구한다. 통합 전에 기준을 하나로 정해야 한다.

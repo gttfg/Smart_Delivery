@@ -37,7 +37,7 @@ Smart Delivery Box는 배달 중 급정거·급커브·충격으로 음식물이
 
 `MPU-6050` → `Arduino Uno` → `LED 경고 / 시리얼 로그`
 
-배선, 알고리즘, Arduino 코드는 [1차 프로토타입 개발 가이드](./docs/Smart_Delivery_Box_Phase1.md)에서 확인할 수 있습니다.
+코드는 [Phase1Sensor.ino](./hardware-control/Phase1Sensor/Phase1Sensor.ino), 배선과 실험 절차는 [1차 프로토타입 가이드](./docs/research/phase1-prototype.md)에서 확인할 수 있습니다.
 
 > 📷 장비 제작과 사진 촬영을 진행하고 있습니다. 실물 사진은 촬영 후 추가할 예정입니다.
 
@@ -76,14 +76,7 @@ Smart Delivery Box는 배달 중 급정거·급커브·충격으로 음식물이
 - 겉보기 수직 방향 기준 목표 보정각 계산
 - 10Hz CSV 형식 시리얼 출력
 
-| 상태 | 초기 기준 | LED |
-| --- | --- | --- |
-| 정지 | 합성 가속도 약 1g | 꺼짐 |
-| 기울기 경고 | Roll 또는 Pitch 절댓값 15° 이상 | 느린 점멸 |
-| 충격 후보 | 합성 가속도 2.5g 이상 | 빠른 점멸 1초 유지 |
-| 저중력 후보 | 합성 가속도 0.3g 이하 | 빠른 점멸 1초 유지 |
-
-기준값은 실험용 초기값이며 실제 충돌 판정 기준이 아닙니다.
+기준값과 시리얼 데이터 형식은 [rules.md](./docs/rules.md)에 정리했습니다. 실험용 초기값이며 실제 충돌 판정 기준이 아닙니다.
 
 ---
 
@@ -115,27 +108,9 @@ HTML과 CSS로 제작한 화면 시안입니다. 버튼 동작과 센서 연동�
 
 ## 🧩 System Design
 
-최종 시스템은 본체와 받침대에 각각 MPU-6050을 부착하고, MG996R 서보모터 2개로 Pitch/Roll 2축을 제어하는 구조로 설계하고 있습니다.
+`센서 처리` → `충격 감지` → `목표 자세 계산` → `모터 제어`
 
-```mermaid
-flowchart TD
-    A[MPU-6050 본체 / 받침대] --> B[센서 처리]
-    B --> C[충격 감지]
-    B --> D[목표 자세 계산]
-    C --> D
-    B --> E[모터 제어]
-    D --> E
-    E --> F[MG996R Pitch / Roll]
-    F --> A
-    C --> G[LED / 시리얼 로그]
-```
-
-| 모듈 | 역할 | 상태 |
-| --- | --- | --- |
-| IMU Sensor | 센서 보정, 자세 계산 | 센서 1개 기준 코드 초안 |
-| Impact Detection | 충격 후보와 강도 판단 | 합성 가속도 기준 코드 초안 |
-| Impact Response | 수평 유지와 관성 보상 목표각 결정 | 목표각 계산·출력 코드 초안 |
-| Motor Control | 서보 구동, 각도와 속도 제한 | 설계 단계 |
+본체와 받침대의 MPU-6050 2개, MG996R 서보모터 2개를 사용하는 2축 짐벌을 목표로 합니다. 모듈 구성과 데이터 흐름은 [architecture.md](./docs/architecture.md)에서 확인할 수 있습니다.
 
 ---
 
@@ -157,12 +132,7 @@ flowchart TD
 
 ## 🚀 Development Plan
 
-- MG996R 2개와 별도 전원 구성, 축 방향과 기계적 한계 확인
-- 두 번째 MPU-6050을 이용한 받침대 자세 피드백과 기본 수평 제어
-- 겉보기 수직 정렬 기반 관성 보상과 제어 속도 제한
-- 저크 기반 단기 예측 검토
-- 고정식·수평 유지·관성 보상 모드 비교 실험
-- 센서 데이터와 웹 대시보드 연동
+센서 프로토타입, 모터 구성, 수평 제어, 관성 보상, 비교 실험 순서로 진행할 계획입니다. 단계별 완료 기준과 선행 관계는 [plan.md](./docs/plan.md)에서 확인할 수 있습니다.
 
 ---
 
@@ -177,6 +147,7 @@ flowchart TD
 
 ### 추가 개발과 검증이 필요한 내용
 
+- Arduino 스케치 컴파일과 업로드
 - 실제 장비에서의 센서 값과 LED 동작
 - 기울기 정확도와 충격 감지 임계값
 - 대시보드 버튼 동작과 실시간 센서 연동
@@ -188,20 +159,26 @@ flowchart TD
 
 ---
 
-## 📂 Repository Structure
+## 📂 Documents
 
-```text
-Smart_Delivery/
-├── docs/
-│   └── Smart_Delivery_Box_Phase1.md   # 1차 프로토타입 가이드와 Arduino 코드
-├── images/
-│   ├── dashboard/                     # 대시보드 화면
-│   └── hardware/                      # 장비 사진 추가 예정
-├── sensor-web/
-│   ├── index.html                     # 대시보드 화면
-│   └── styles.css                     # 대시보드 스타일
-└── README.md
-```
+| 알고 싶은 것 | 문서 |
+| --- | --- |
+| 무엇을 누구를 위해 만드는지 | [product.md](./docs/product.md) |
+| 데이터 형식과 공통 규칙 | [rules.md](./docs/rules.md) |
+| 시스템 구조 | [architecture.md](./docs/architecture.md) |
+| 단계와 업무 분담 | [plan.md](./docs/plan.md) |
+| 결정한 이유 | [decisions.md](./docs/decisions.md) |
+| 1차 프로토타입 배선과 실험 | [phase1-prototype.md](./docs/research/phase1-prototype.md) |
+| AI 작업 규칙 | [AGENTS.md](./AGENTS.md) |
+
+- `docs/screens.md` 없음: 현재 화면이 하나이며 구성은 product.md 5절에 있음
+- `docs/meetings/` 없음: 저장소에 옮길 회의 기록이 아직 없음
+
+### 저장소 검사
+
+`python tools/check_repo.py`
+
+필수 파일과 문서 링크, 기준값·CSV 형식·시리얼 속도의 문서와 코드 일치를 확인합니다. 펌웨어 컴파일과 실제 장치 동작은 확인하지 않습니다.
 
 ---
 

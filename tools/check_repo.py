@@ -1,0 +1,80 @@
+"""저장소 검사: 문서 링크, 필수 파일, rules.md와 스케치의 계약 일치."""
+import re
+import sys
+from pathlib import Path
+from urllib.parse import unquote
+
+ROOT = Path(__file__).resolve().parent.parent
+RULES = "docs/rules.md"
+SKETCH = "hardware-control/Phase1Sensor/Phase1Sensor.ino"
+REQUIRED = [
+    "README.md", "AGENTS.md", "CLAUDE.md", "docs/product.md", RULES,
+    "docs/architecture.md", "docs/plan.md", "docs/decisions.md", SKETCH,
+    "sensor-web/index.html", "sensor-web/styles.css",
+]
+
+
+def read(path):
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+def check_links():
+    errors = []
+    for md in sorted(ROOT.rglob("*.md")):
+        if ".git" in md.relative_to(ROOT).parts:
+            continue
+        text = md.read_text(encoding="utf-8")
+        text = re.sub(r"```.*?```|<!--.*?-->", "", text, flags=re.S)
+        links = re.findall(r"\]\(([^)\s]+)\)", text)
+        links += re.findall(r'src="([^"]+)"', text)
+        for link in links:
+            if re.match(r"[a-z]+:|#", link):
+                continue
+            target = md.parent / unquote(link.split("#")[0])
+            if not target.exists():
+                errors.append(f"{md.relative_to(ROOT).as_posix()}: 없는 링크 {link}")
+    return errors
+
+
+def check_contract():
+    errors = []
+    rules, sketch = read(RULES), read(SKETCH)
+    documented = dict(re.findall(r"^\| `([A-Z_]+)` \| ([\d.]+) \|", rules, re.M))
+    coded = dict(re.findall(
+        r"^const (?:float|unsigned long) ([A-Z_]+) = ([\d.]+)(?:f|UL)?;", sketch, re.M))
+    if not documented or not coded:
+        errors.append("기준값을 읽지 못함")
+    for name in sorted(documented.keys() | coded.keys()):
+        doc, code = documented.get(name), coded.get(name)
+        if doc is None or code is None or float(doc) != float(code):
+            errors.append(f"기준값 불일치 {name}: 문서 {doc}, 코드 {code}")
+    csv = re.search(r"```csv\n(.+)\n```", rules)
+    header = re.search(r'F\("(ms,[^"]+)"\)', sketch)
+    if not csv or not header or csv.group(1) != header.group(1):
+        errors.append("CSV 헤더가 문서와 코드에서 다름")
+    baud = re.search(r"(\d+) baud", rules)
+    begin = re.search(r"Serial\.begin\((\d+)\)", sketch)
+    if not baud or not begin or baud.group(1) != begin.group(1):
+        errors.append("시리얼 속도가 문서와 코드에서 다름")
+    return errors
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    errors = [f"필수 파일 없음: {p}" for p in REQUIRED if not (ROOT / p).is_file()]
+    if not errors:
+        if len(read("AGENTS.md").splitlines()) > 200:
+            errors.append("AGENTS.md가 200줄을 넘음")
+        if read("CLAUDE.md").strip() != "@AGENTS.md":
+            errors.append("CLAUDE.md는 @AGENTS.md 한 줄이어야 함")
+        errors += check_links() + check_contract()
+    for error in errors:
+        print(f"실패: {error}")
+    if errors:
+        return 1
+    print("통과: 필수 파일, 문서 링크, 데이터 계약")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
