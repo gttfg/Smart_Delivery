@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Smart Delivery Box의 운행 타임라인을 확인하는 운행 기록 화면 시안"
+    />
+    <title>Smart Delivery | 운행 기록</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="주요 메뉴">
+        <a class="brand" href="index.html" aria-label="Smart Delivery 홈">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 44 44" role="img">
+              <path d="M10 13.5 22 7l12 6.5v17L22 37l-12-6.5v-17Z" />
+              <path d="m10.5 14 11.5 6.4L33.5 14M22 20.5V37" />
+              <path d="m16.5 10.2 12 6.6v5.9" />
+            </svg>
+          </span>
+          <span class="brand-copy">
+            <strong>SMART</strong>
+            <span>DELIVERY</span>
+          </span>
+        </a>
+
+        <nav class="nav-list">
+          <a class="nav-item" href="index.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z" />
+            </svg>
+            <span>대시보드</span>
+          </a>
+          <a class="nav-item active" href="history.html" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 8v5l3.5 2M4.9 5.4A9 9 0 1 1 3 12" />
+              <path d="M3 5v5h5" />
+            </svg>
+            <span>운행 기록</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-foot">
+          <span class="connection-dot" aria-hidden="true"></span>
+          <div>
+            <span>ESP32-WROOM</span>
+            <strong>연결 대기 중</strong>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">SMART DELIVERY BOX</p>
+            <h1>운행 기록</h1>
+          </div>
+          <div class="topbar-actions">
+            <div class="date-chip" aria-label="오늘 날짜">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="16" rx="3" />
+                <path d="M8 3v4M16 3v4M3 10h18" />
+              </svg>
+              <span id="today">--월 --일</span>
+            </div>
+            <button class="profile" type="button" aria-label="사용자 메뉴">
+              <span>SD</span>
+            </button>
+          </div>
+        </header>
+
+        <section class="history-card" aria-labelledby="history-title">
+          <div class="history-head">
+            <div>
+              <span class="section-kicker">DRIVE ANALYSIS</span>
+              <h2 id="history-title">운행 타임라인</h2>
+            </div>
+            <span class="preview-badge" id="drive-badge">화면 예시</span>
+          </div>
+
+          <div class="trip-overview">
+            <div>
+              <span id="trip-label">최근 운행</span>
+              <strong id="trip-start" aria-live="polite"></strong>
+              <p id="trip-length"></p>
+              <button class="drive-list-toggle" id="drive-list-toggle" type="button" aria-expanded="false" aria-controls="drive-list">
+                <span>이전 운행 보기</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </button>
+            </div>
+            <div class="drive-score">
+              <span>안전 점수</span>
+              <strong><b id="trip-score"></b><small id="trip-score-unit">점</small></strong>
+            </div>
+          </div>
+
+          <div class="drive-list" id="drive-list" role="region" aria-label="이전 운행 목록" tabindex="0" hidden>
+            <p id="drive-list-count"></p>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">출발</th>
+                  <th scope="col">운행 시간</th>
+                  <th scope="col">이벤트</th>
+                  <th scope="col">안전 점수</th>
+                </tr>
+              </thead>
+              <tbody id="drive-list-body"></tbody>
+            </table>
+          </div>
+
+          <div class="timeline-panel">
+            <div class="timeline-legend" aria-label="이벤트 범례">
+              <span><i class="event-dot collision"></i>충돌</span>
+              <span><i class="event-dot brake"></i>급정거</span>
+              <span><i class="event-dot curve"></i>급커브</span>
+            </div>
+
+            <div class="timeline" id="timeline" role="img">
+              <div class="timeline-track" id="timeline-track"></div>
+              <div class="timeline-ticks" id="timeline-ticks" aria-hidden="true"></div>
+            </div>
+            <p class="timeline-note" id="timeline-note" hidden></p>
+          </div>
+
+          <div class="analysis-grid">
+            <article class="event-summary collision-summary">
+              <span class="summary-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-2 7H5l5 3-2 9 6-7h5l-4-3 3-6-5 3V2Z" /></svg>
+              </span>
+              <div><span>충돌 감지</span><strong id="collision-count"></strong><small id="collision-when"></small></div>
+            </article>
+            <article class="event-summary brake-summary">
+              <span class="summary-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16M7 13h10M9 9h6M12 4v5" /></svg>
+              </span>
+              <div><span>급정거</span><strong id="brake-count"></strong><small id="brake-when"></small></div>
+            </article>
+            <article class="event-summary curve-summary">
+              <span class="summary-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-6 2-10 8-10h6M15 5l4 4-4 4" /></svg>
+              </span>
+              <div><span>급커브</span><strong id="curve-count"></strong><small id="curve-when"></small></div>
+            </article>
+          </div>
+
+          <div class="caution-advice" id="caution" hidden>
+            <span class="advice-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.8 19h18.4L12 3Z" /><path d="M12 9v4M12 16.5v.5" /></svg>
+            </span>
+            <div>
+              <span>주의 운전 구간</span>
+              <strong id="caution-title"></strong>
+              <p id="caution-text"></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="history-card tilt-card" aria-labelledby="tilt-title">
+          <div class="history-head">
+            <div>
+              <span class="section-kicker">TILT ANALYSIS</span>
+              <h2 id="tilt-title">기울기 변화</h2>
+            </div>
+            <span class="preview-badge" id="tilt-badge">화면 예시</span>
+          </div>
+          <div id="tilt-chart"></div>
+        </section>
+      </main>
+    </div>
+
+    <nav class="mobile-nav" aria-label="모바일 메뉴">
+      <a href="index.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z" /></svg>
+        <span>대시보드</span>
+      </a>
+      <a class="active" href="history.html" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5l3.5 2M4.9 5.4A9 9 0 1 1 3 12M3 5v5h5" /></svg>
+        <span>운행 기록</span>
+      </a>
+    </nav>
+    <script src="app.js"></script>
+    <script src="tilt-chart.js"></script>
+    <script src="drive-samples.js"></script>
+    <script src="history.js"></script>
+  </body>
+</html>

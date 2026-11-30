@@ -10,7 +10,9 @@ SKETCH = "hardware-control/Phase1Sensor/Phase1Sensor.ino"
 REQUIRED = [
     "README.md", "AGENTS.md", "CLAUDE.md", "docs/product.md", RULES,
     "docs/architecture.md", "docs/plan.md", "docs/decisions.md", SKETCH,
-    "sensor-web/index.html", "sensor-web/styles.css", "sensor-web/app.js",
+    "sensor-web/index.html", "sensor-web/history.html",
+    "sensor-web/styles.css", "sensor-web/app.js",
+    "sensor-web/history.js", "sensor-web/drive-samples.js", "sensor-web/tilt-chart.js",
 ]
 
 
@@ -48,6 +50,9 @@ def check_contract():
         doc, code = documented.get(name), coded.get(name)
         if doc is None or code is None or float(doc) != float(code):
             errors.append(f"기준값 불일치 {name}: 문서 {doc}, 코드 {code}")
+    chart = re.search(r"const TILT_LIMIT = ([\d.]+);", read("sensor-web/tilt-chart.js"))
+    if not chart or float(chart.group(1)) != float(documented.get("TILT_LIMIT", "nan")):
+        errors.append("TILT_LIMIT가 문서와 기울기 그래프에서 다름")
     csv = re.search(r"```csv\n(.+)\n```", rules)
     header = re.search(r'F\("(ms,[^"]+)"\)', sketch)
     if not csv or not header or csv.group(1) != header.group(1):

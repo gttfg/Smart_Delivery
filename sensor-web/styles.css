@@ -14,11 +14,14 @@
   --blue: #e5a423;
   --radius-lg: 24px;
   --radius-md: 18px;
-  --shadow: 0 20px 70px rgba(0, 0, 0, 0.25);
 }
 
 * {
   box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 html {
@@ -35,6 +38,11 @@ body {
   color: var(--text);
   font-family: "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif;
   font-size: 16px;
+  /* 글자를 눌러도 입력 커서나 선택 표시가 나타나지 않게 한다. */
+  caret-color: transparent;
+  cursor: default;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 button,
@@ -350,12 +358,12 @@ svg {
 .history-card {
   border: 1px solid var(--line);
   background: var(--surface);
-  box-shadow: var(--shadow);
 }
 
 .drive-card {
   position: relative;
-  min-height: 570px;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   border-radius: var(--radius-lg);
   background:
@@ -425,7 +433,7 @@ svg {
 .drive-visual {
   position: relative;
   z-index: 1;
-  height: 207px;
+  flex: 1 0 207px;
   margin: 7px -32px -2px;
   overflow: hidden;
 }
@@ -439,20 +447,20 @@ svg {
 .orbit-large {
   width: 360px;
   height: 360px;
-  top: -72px;
+  top: calc(50% - 175px);
   left: calc(50% - 180px);
 }
 
 .orbit-small {
   width: 230px;
   height: 230px;
-  top: -8px;
+  top: calc(50% - 111px);
   left: calc(50% - 115px);
 }
 
 .route-line {
   position: absolute;
-  inset: 24px 0 auto;
+  inset: calc(50% - 79px) 0 auto;
   width: 100%;
   height: 190px;
   fill: none;
@@ -470,7 +478,7 @@ svg {
 
 .package-symbol {
   position: absolute;
-  top: 54px;
+  top: calc(50% - 49px);
   left: 50%;
   display: grid;
   width: 84px;
@@ -524,6 +532,7 @@ svg {
   position: relative;
   z-index: 2;
   display: grid;
+  width: 100%;
   max-width: 580px;
   margin: 29px auto 0;
   grid-template-columns: 1fr 1fr;
@@ -555,14 +564,34 @@ svg {
 }
 
 .button-start {
+  --press-color: 207, 48, 44;
   border: 1px solid var(--green);
   background: var(--green);
   color: #fff;
   box-shadow: 0 12px 34px rgba(207, 48, 44, 0.2);
 }
 
+.button {
+  --press-fade: 280ms;
+  transition:
+    box-shadow var(--press-fade) ease-out,
+    transform var(--press-fade) ease-out,
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease;
+}
+
 .button:not(:disabled) {
   cursor: pointer;
+}
+
+.button.is-pressed,
+.button:not(:disabled):active {
+  box-shadow:
+    0 0 0 5px rgba(var(--press-color), 0.2),
+    0 0 22px 5px rgba(var(--press-color), 0.42);
+  transform: scale(0.98);
+  transition-duration: 80ms;
 }
 
 .button-start:disabled,
@@ -582,6 +611,7 @@ svg {
 }
 
 .button-stop {
+  --press-color: 45, 33, 31;
   border: 1px solid var(--text);
   background: var(--text);
   color: #fff;
@@ -799,9 +829,8 @@ svg {
 }
 
 .history-card {
-  margin-top: 22px;
+  margin-top: 34px;
   border-radius: var(--radius-lg);
-  box-shadow: none;
   padding: 27px 30px 29px;
 }
 
@@ -819,6 +848,7 @@ svg {
 }
 
 .trip-overview {
+  position: relative;
   display: flex;
   margin-top: 24px;
   align-items: center;
@@ -864,6 +894,10 @@ svg {
   font-size: 30px;
   font-variant-numeric: tabular-nums;
   line-height: 1;
+}
+
+.drive-score strong b {
+  font-weight: inherit;
 }
 
 .drive-score strong small {
@@ -926,12 +960,12 @@ svg {
   background: #eee4de;
 }
 
-.timeline-track::before {
+.timeline-track.has-caution::before {
   position: absolute;
   inset: 0 auto 0 0;
   width: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #f3e5df, #f8c23d 52%, #f3e5df 66%);
+  background: linear-gradient(90deg, #f3e5df, #f8c23d var(--caution-center), #f3e5df var(--caution-end));
   content: "";
   opacity: 0.8;
 }
@@ -998,13 +1032,32 @@ svg {
 }
 
 .timeline-ticks {
-  display: flex;
+  position: relative;
+  height: 16px;
   margin-top: 39px;
-  justify-content: space-between;
   color: #9b8c87;
   font-family: "Segoe UI", sans-serif;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
+}
+
+.timeline-ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.timeline-ticks span:first-child {
+  transform: none;
+}
+
+.timeline-ticks span:last-child {
+  transform: translateX(-100%);
+}
+
+.timeline-note {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .analysis-grid {
@@ -1133,6 +1186,361 @@ svg {
   line-height: 1.6;
 }
 
+.drive-list-toggle {
+  display: inline-flex;
+  width: fit-content;
+  margin-top: 10px;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  color: var(--green);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 0;
+}
+
+/* 최근 운행 영역 전체를 누를 수 있게 한다. */
+.drive-list-toggle::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 17px;
+  content: "";
+}
+
+.trip-overview .drive-list-toggle span {
+  color: inherit;
+  font-size: inherit;
+}
+
+.drive-list-toggle svg {
+  width: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  transition: transform 200ms ease;
+}
+
+.drive-list-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.trip-overview:hover {
+  border-color: rgba(207, 48, 44, 0.35);
+}
+
+.drive-list {
+  max-height: 340px;
+  margin-top: 10px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  padding: 0 22px 10px;
+}
+
+.drive-list p {
+  margin: 16px 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.drive-list table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+}
+
+.drive-list th,
+.drive-list td {
+  border-bottom: 1px solid var(--line);
+  padding: 11px 8px;
+  text-align: left;
+}
+
+.drive-list tr:last-child td {
+  border-bottom: 0;
+}
+
+.drive-list th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.drive-list .is-empty {
+  color: var(--muted);
+}
+
+.drive-list tbody tr {
+  cursor: pointer;
+}
+
+.drive-list tbody tr:hover td {
+  background: #fff4ee;
+}
+
+.drive-list tbody tr.is-current td {
+  background: #fff8e6;
+}
+
+.drive-row-button {
+  margin-right: 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0;
+  text-align: left;
+}
+
+.drive-tag {
+  display: inline-block;
+  margin-right: 4px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 8px;
+  white-space: nowrap;
+}
+
+.drive-tag.is-sample {
+  background: rgba(207, 48, 44, 0.07);
+  color: var(--green-deep);
+}
+
+.drive-tag.is-saved {
+  background: #f1ece9;
+  color: #5e4e4a;
+}
+
+.drive-tag.is-viewing {
+  background: rgba(248, 194, 61, 0.35);
+  color: #7a4d00;
+}
+
+.tilt-card {
+  --series-roll: #257de0;
+  --series-pitch: #008a17;
+  margin-top: 22px;
+}
+
+.tilt-legend {
+  display: flex;
+  margin-top: 20px;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.tilt-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tilt-key {
+  display: inline-block;
+  width: 16px;
+  flex: none;
+  border-top: 2px solid;
+}
+
+.tilt-key.roll {
+  border-color: var(--series-roll);
+}
+
+.tilt-key.pitch {
+  border-color: var(--series-pitch);
+}
+
+.tilt-key.limit {
+  border-top: 1px dashed #9a5b00;
+}
+
+.tilt-plot {
+  position: relative;
+  margin-top: 12px;
+  border-radius: 12px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.tilt-plot:focus-visible {
+  outline: 3px solid rgba(248, 194, 61, 0.72);
+  outline-offset: 3px;
+}
+
+.tilt-plot .grid {
+  stroke: #efe6e1;
+}
+
+.tilt-plot .limit {
+  stroke: #9a5b00;
+  stroke-dasharray: 5 4;
+}
+
+.tilt-plot .series {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.tilt-plot .series.roll {
+  stroke: var(--series-roll);
+}
+
+.tilt-plot .series.pitch {
+  stroke: var(--series-pitch);
+}
+
+.tilt-plot .dot {
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.tilt-plot .dot.roll {
+  fill: var(--series-roll);
+}
+
+.tilt-plot .dot.pitch {
+  fill: var(--series-pitch);
+}
+
+.tilt-plot .event-line {
+  stroke: #d8c9c2;
+}
+
+.tilt-plot .event-mark {
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.tilt-plot .event-mark.collision {
+  fill: var(--green);
+}
+
+.tilt-plot .event-mark.brake {
+  fill: var(--green-deep);
+}
+
+.tilt-plot .event-mark.curve {
+  fill: var(--amber);
+}
+
+.tilt-plot .cursor line {
+  stroke: var(--muted);
+}
+
+.tilt-plot text {
+  fill: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tilt-plot .event-label,
+.tilt-plot .peak {
+  fill: var(--text);
+  font-weight: 700;
+}
+
+.tilt-plot .peak {
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-linejoin: round;
+  stroke-width: 4px;
+}
+
+.tilt-tooltip {
+  position: absolute;
+  z-index: 2;
+  top: 40px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  padding: 10px 12px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.tilt-tooltip-time {
+  font-weight: 600;
+}
+
+.tilt-tooltip-row {
+  display: flex;
+  margin-top: 5px;
+  align-items: center;
+  gap: 7px;
+}
+
+.tilt-tooltip-row strong {
+  color: var(--text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tilt-tooltip-row em {
+  color: #8d5a00;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.tilt-empty {
+  color: var(--muted);
+}
+
+.tilt-table {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tilt-table summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.tilt-table-scroll {
+  max-height: 260px;
+  margin-top: 10px;
+  overflow: auto;
+}
+
+.tilt-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.tilt-table th,
+.tilt-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 7px 8px;
+  text-align: left;
+}
+
+.tilt-table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  color: var(--text);
+}
+
 .mobile-nav {
   display: none;
 }
@@ -1212,12 +1620,11 @@ svg {
   }
 
   .drive-card {
-    min-height: auto;
     padding: 23px 20px 24px;
   }
 
   .drive-visual {
-    height: 192px;
+    flex-basis: 192px;
     margin-inline: -20px;
   }
 
@@ -1255,7 +1662,7 @@ svg {
     z-index: 20;
     display: grid;
     min-height: 70px;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     border-top: 1px solid var(--line);
     background: rgba(207, 48, 44, 0.97);
     backdrop-filter: blur(18px);
@@ -1318,6 +1725,19 @@ svg {
 
   .trip-overview {
     padding: 16px;
+  }
+
+  .drive-list {
+    padding-inline: 10px;
+  }
+
+  .drive-list table {
+    font-size: 12px;
+  }
+
+  .drive-list th,
+  .drive-list td {
+    padding-inline: 5px;
   }
 
   .drive-score {

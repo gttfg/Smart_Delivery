@@ -1,4 +1,4 @@
-// 운행 시작·종료, 타이머, 날짜, 운행 기록 저장. 센서 데이터는 다루지 않는다.
+// 모든 화면: 날짜. 대시보드: 운행 시작·종료, 타이머, 운행 기록 저장. 센서 데이터는 다루지 않는다.
 (() => {
   "use strict";
 
@@ -16,6 +16,12 @@
     start: $("drive-start"),
     stop: $("drive-stop"),
   };
+
+  // 버튼 효과: 그림자를 잠시 보인 뒤(PRESS) 사라지면(FADE) 버튼 색을 바꾼다.
+  // FADE_MS는 styles.css의 --press-fade와 같아야 한다.
+  const PRESS_MS = 160;
+  const FADE_MS = 280;
+  let pressing = false;
 
   // 저장 실패 시에도 현재 탭에서는 동작하도록 메모리에 함께 둔다.
   let state = { activeSince: null, drives: [] };
@@ -67,13 +73,31 @@
     const active = state.activeSince !== null;
 
     setText(els.date, `${today.getMonth() + 1}월 ${today.getDate()}일 · ${WEEKDAYS[today.getDay()]}요일`);
+    if (!els.start) return;
+
     setText(els.count, `${state.drives.filter((d) => isSameDay(d.start, now)).length}건`);
     setText(els.timer, formatDuration(active ? now - state.activeSince : 0));
     setText(els.title, active ? "운행 기록 중" : "새 운행 기록");
     setText(els.badgeText, active ? "기록 중" : "기록 대기");
     els.badge.classList.toggle("is-active", active);
-    els.start.disabled = active;
-    els.stop.disabled = !active;
+    if (!pressing) {
+      els.start.disabled = active;
+      els.stop.disabled = !active;
+    }
+  }
+
+  function playPress(button, next) {
+    pressing = true;
+    button.classList.add("is-pressed");
+    setTimeout(() => {
+      button.classList.remove("is-pressed");
+      setTimeout(() => {
+        const hadFocus = document.activeElement === button;
+        pressing = false;
+        render();
+        if (hadFocus && !next.disabled) next.focus();
+      }, FADE_MS);
+    }, PRESS_MS);
   }
 
   function showActiveMessage() {
@@ -84,7 +108,19 @@
     );
   }
 
+  // 운행 기록 페이지(history.js)에서 사용한다.
+  window.getSavedDrives = () => {
+    load();
+    return state.drives.map((drive) => ({ ...drive }));
+  };
+
+  render();
+  setInterval(render, 250);
+  if (!els.start) return; // 운행 기록 페이지
+
   els.start.addEventListener("click", () => {
+    if (pressing) return;
+    playPress(els.start, els.stop);
     load();
     if (state.activeSince === null) {
       state.activeSince = Date.now();
@@ -92,10 +128,11 @@
     }
     showActiveMessage();
     render();
-    els.stop.focus();
   });
 
   els.stop.addEventListener("click", () => {
+    if (pressing) return;
+    playPress(els.stop, els.start);
     load();
     if (state.activeSince !== null) {
       const start = state.activeSince;
@@ -110,7 +147,6 @@
       );
     }
     render();
-    els.start.focus();
   });
 
   // 다른 탭에서 시작하거나 끝낸 운행을 반영한다.
@@ -125,5 +161,4 @@
   load();
   if (state.activeSince !== null) showActiveMessage();
   render();
-  setInterval(render, 250);
 })();
