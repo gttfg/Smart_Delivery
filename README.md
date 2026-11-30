@@ -9,7 +9,7 @@ Smart Delivery Box는 배달 중 급정거·급커브·충격으로 음식물이
 <p align="left">
   <img src="./images/dashboard/main.png" width="85%" alt="Smart Delivery Box 운행 대시보드 화면">
   <br>
-  <sub>운행 대시보드 화면 시안 · 실제 센서와 연결되기 전 화면</sub>
+  <sub>운행 대시보드 · 실제 센서와 연결되기 전 화면</sub>
 </p>
 
 ---
@@ -82,7 +82,7 @@ Smart Delivery Box는 배달 중 급정거·급커브·충격으로 음식물이
 
 ## 🖥 Web Dashboard
 
-운전 시작·끝 버튼, 운행 타이머, 오늘 날짜, 운행 건수는 동작하며 기록은 사용 중인 브라우저에 저장됩니다. 센서 연동은 아직 구현하지 않았으며, 타임라인의 운행 시간·이벤트·안전 점수와 기울기 그래프는 **화면 예시 데이터**입니다.
+운전 시작·끝 버튼, 운행 타이머, 오늘 날짜, 운행 건수, 이전 운행 목록은 동작하며 기록은 사용 중인 브라우저에 저장됩니다. 목록에서 고른 운행의 타임라인과 기울기 그래프를 볼 수 있습니다. 센서 연동은 아직 구현하지 않았으며, 타임라인의 운행 시간·이벤트·안전 점수와 기울기 그래프는 **화면 예시 데이터**입니다.
 
 <p align="left">
   <img src="./images/dashboard/timeline.png" width="75%" alt="충돌, 급정거, 급커브를 표시하는 운행 타임라인">
@@ -91,9 +91,15 @@ Smart Delivery Box는 배달 중 급정거·급커브·충격으로 음식물이
 </p>
 
 <p align="left">
+  <img src="./images/dashboard/tilt.png" width="75%" alt="시간에 따른 Roll과 Pitch 기울기, 15도 경고선, 이벤트를 표시하는 그래프">
+  <br>
+  <sub>기울기 그래프 · 예시 데이터</sub>
+</p>
+
+<p align="left">
   <img src="./images/dashboard/mobile.png" width="36%" alt="Smart Delivery Box 모바일 화면">
   <br>
-  <sub>모바일 화면 시안</sub>
+  <sub>모바일 화면</sub>
 </p>
 
 ### 실행
