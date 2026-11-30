@@ -108,6 +108,12 @@
     );
   }
 
+  // 운행 목록(drive-list.js)에서 사용한다.
+  window.getSavedDrives = () => {
+    load();
+    return state.drives.map((drive) => ({ ...drive }));
+  };
+
   render();
   setInterval(render, 250);
   if (!els.start) return; // 운행 기록 페이지

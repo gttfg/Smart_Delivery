@@ -12,7 +12,7 @@ REQUIRED = [
     "docs/architecture.md", "docs/plan.md", "docs/decisions.md", SKETCH,
     "sensor-web/index.html", "sensor-web/history.html",
     "sensor-web/styles.css", "sensor-web/app.js",
-    "sensor-web/tilt-sample.js", "sensor-web/tilt-chart.js",
+    "sensor-web/drive-list.js", "sensor-web/tilt-sample.js", "sensor-web/tilt-chart.js",
 ]
 
 

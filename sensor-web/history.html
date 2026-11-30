@@ -86,11 +86,30 @@
               <span>최근 운행</span>
               <strong>11월 24일 · 14:32 출발</strong>
               <p>총 운행 시간 38분 24초</p>
+              <button class="drive-list-toggle" id="drive-list-toggle" type="button" aria-expanded="false" aria-controls="drive-list">
+                <span>이전 운행 보기</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </button>
             </div>
             <div class="drive-score" aria-label="안전 운전 점수 78점">
               <span>안전 점수</span>
               <strong>78<small>점</small></strong>
             </div>
+          </div>
+
+          <div class="drive-list" id="drive-list" role="region" aria-label="이전 운행 목록" tabindex="0" hidden>
+            <p id="drive-list-count"></p>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">출발</th>
+                  <th scope="col">운행 시간</th>
+                  <th scope="col">이벤트</th>
+                  <th scope="col">안전 점수</th>
+                </tr>
+              </thead>
+              <tbody id="drive-list-body"></tbody>
+            </table>
           </div>
 
           <div class="timeline-panel">
@@ -176,6 +195,7 @@
       </a>
     </nav>
     <script src="app.js"></script>
+    <script src="drive-list.js"></script>
     <script src="tilt-sample.js"></script>
     <script src="tilt-chart.js"></script>
   </body>
