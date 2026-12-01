@@ -311,8 +311,20 @@ svg {
   color: var(--green);
 }
 
-.status-item.warning .status-icon {
+#ble-status-item .status-icon {
   color: #966000;
+}
+
+#ble-status-item[data-state="connected"] .status-icon {
+  color: #127a3a;
+}
+
+#ble-status-item[data-state="stale"] .status-icon {
+  color: var(--green);
+}
+
+.connection-dot[data-state="connected"] {
+  background: #4cd07d;
 }
 
 .status-icon svg {
@@ -660,7 +672,7 @@ svg {
 .device-illustration {
   position: relative;
   display: grid;
-  height: 175px;
+  height: 120px;
   place-items: center;
 }
 
@@ -671,13 +683,13 @@ svg {
 }
 
 .ring-one {
-  width: 138px;
-  height: 138px;
+  width: 116px;
+  height: 116px;
 }
 
 .ring-two {
-  width: 102px;
-  height: 102px;
+  width: 96px;
+  height: 96px;
 }
 
 .chip {
@@ -724,6 +736,41 @@ svg {
 
 .device-meta {
   margin: 0;
+}
+
+.ble-button {
+  width: 100%;
+  margin-top: 8px;
+  min-height: 38px;
+  border: 1px solid var(--green);
+  border-radius: 12px;
+  background: var(--green);
+  color: #fff;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ble-button:not([data-state="idle"]) {
+  border-color: var(--line);
+  background: #f6f0ed;
+  color: var(--text);
+}
+
+.ble-button:disabled {
+  border-color: var(--line);
+  background: #f6f0ed;
+  color: #9b8e89;
+  cursor: default;
+}
+
+.ble-message {
+  min-height: 34px;
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 17px;
+  word-break: keep-all;
 }
 
 .device-meta div {
@@ -821,10 +868,20 @@ svg {
   font-size: 16px;
 }
 
+.sensor-item strong,
+.sensor-item div span {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .sensor-item small {
   color: #8a7a76;
   font-size: 12px;
   font-weight: 600;
+}
+
+.sensor-item small.is-warn {
+  color: var(--green);
 }
 
 .history-card {
@@ -1708,7 +1765,13 @@ svg {
   }
 
   .dashboard-main .device-illustration {
-    height: 146px;
+    height: 84px;
+  }
+
+  .dashboard-main .signal-ring,
+  .dashboard-main .chip::before,
+  .dashboard-main .chip::after {
+    display: none;
   }
 
   .dashboard-main .device-meta div {
@@ -1756,7 +1819,15 @@ svg {
   }
 
   .dashboard-main .device-illustration {
-    height: 84px;
+    display: none;
+  }
+
+  .dashboard-main .device-meta {
+    margin-top: 8px;
+  }
+
+  .dashboard-main .ble-button {
+    min-height: 34px;
   }
 
   .dashboard-main .signal-ring,

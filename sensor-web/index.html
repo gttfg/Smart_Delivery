@@ -44,10 +44,10 @@
         </nav>
 
         <div class="sidebar-foot">
-          <span class="connection-dot" aria-hidden="true"></span>
+          <span class="connection-dot" id="ble-foot-dot" aria-hidden="true"></span>
           <div>
             <span>ESP32-WROOM</span>
-            <strong>연결 대기 중</strong>
+            <strong id="ble-foot">연결 안 됨</strong>
           </div>
         </div>
       </aside>
@@ -59,13 +59,13 @@
             <h1>운행 대시보드</h1>
           </div>
           <div class="status-row" role="group" aria-label="장치 상태 요약">
-            <div class="status-item warning">
+            <div class="status-item" id="ble-status-item">
               <span class="status-icon">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 14 0M2 9.5a15 15 0 0 1 20 0" />
                 </svg>
               </span>
-              <div><span>장치 연결</span><strong>대기 중</strong></div>
+              <div><span>장치 연결</span><strong id="ble-status">연결 안 됨</strong></div>
             </div>
             <div class="status-item">
               <span class="status-icon">
@@ -171,8 +171,10 @@
               </div>
               <dl class="device-meta">
                 <div><dt>통신 방식</dt><dd>BLE</dd></div>
-                <div><dt>마지막 동기화</dt><dd>기록 없음</dd></div>
+                <div><dt>마지막 수신</dt><dd id="ble-sync">기록 없음</dd></div>
               </dl>
+              <button class="ble-button" id="ble-button" type="button">ESP32 연결</button>
+              <p class="ble-message" id="ble-message" role="status"></p>
             </section>
 
             <section class="panel-card sensor-card">
@@ -181,22 +183,22 @@
                   <span class="section-kicker">LIVE SENSOR</span>
                   <h2>실시간 상태</h2>
                 </div>
-                <span class="live-label"><i></i> 대기</span>
+                <span class="live-label"><i></i> <span id="ble-live">대기</span></span>
               </div>
               <div class="sensor-list">
                 <div class="sensor-item">
                   <span class="sensor-icon tilt">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16M7 14l9-5 2 4-9 5-2-4Z" /></svg>
                   </span>
-                  <div><span>기울기</span><strong>0.0°</strong></div>
-                  <small>안정</small>
+                  <div><span>기울기 (좌우 / 앞뒤)</span><strong id="tilt-value">--°</strong></div>
+                  <small id="tilt-state">데이터 없음</small>
                 </div>
                 <div class="sensor-item">
                   <span class="sensor-icon impact">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-2 7H5l5 3-2 9 6-7h5l-4-3 3-6-5 3V2Z" /></svg>
                   </span>
-                  <div><span>충격 강도</span><strong>0.00 g</strong></div>
-                  <small>정상</small>
+                  <div><span>충격 강도</span><strong id="accel-value">-- g</strong></div>
+                  <small id="accel-state">데이터 없음</small>
                 </div>
               </div>
             </section>
@@ -216,5 +218,6 @@
       </a>
     </nav>
     <script src="app.js"></script>
+    <script src="ble.js"></script>
   </body>
 </html>
