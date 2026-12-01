@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BLE 통신 확인</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 560px; margin: 32px auto; padding: 0 16px; }
+  button, input { font: inherit; padding: 8px 12px; }
+  li { margin: 6px 0; }
+  .ok::after { content: " — 확인됨"; color: #127a3a; font-weight: 600; }
+  pre { background: #f3f4f6; padding: 12px; height: 260px; overflow: auto; }
+</style>
+</head>
+<body>
+<h1>BLE 통신 확인</h1>
+<p><button id="connect">연결</button> <button id="disconnect" disabled>연결 끊기</button>
+<span id="status" role="status">연결 안 됨</span></p>
+<ol>
+  <li id="c1">연결</li>
+  <li id="c2">ESP32 → PC 수신 (COUNT)</li>
+  <li id="c3">PC → ESP32 송신과 응답 (ECHO)</li>
+</ol>
+<form id="form"><input id="text" value="hello" maxlength="15" pattern="[ -~]+" required
+  aria-label="보낼 글자 (영문, 숫자)"> <button id="send" disabled>보내기</button></form>
+<pre id="log"></pre>
+<script>
+const SERVICE = "7a2e0001-5c1d-4b8e-9f3a-2d6c8b1e4f70";
+const TX = "7a2e0002-5c1d-4b8e-9f3a-2d6c8b1e4f70";
+const RX = "7a2e0003-5c1d-4b8e-9f3a-2d6c8b1e4f70";
+const $ = id => document.getElementById(id);
+let device, rx, sent = null;
+
+function log(text) {
+  $("log").textContent += `${new Date().toLocaleTimeString()}  ${text}\n`;
+  $("log").scrollTop = $("log").scrollHeight;
+}
+function setState(on, text) {
+  $("connect").disabled = on;
+  $("disconnect").disabled = $("send").disabled = !on;
+  $("status").textContent = text;
+}
+function onDisconnect() {
+  rx = null;
+  setState(false, "연결 안 됨");
+  log("연결 끊김");
+}
+function onMessage(event) {
+  const text = new TextDecoder().decode(event.target.value);
+  log(`수신 ${text}`);
+  if (text.startsWith("COUNT:")) $("c2").className = "ok";
+  if (sent !== null && text === `ECHO:${sent}`) $("c3").className = "ok";
+}
+$("connect").onclick = async () => {
+  ["c1", "c2", "c3"].forEach(id => $(id).className = "");
+  sent = null;
+  $("connect").disabled = true;
+  try {
+    device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE] }] });
+    device.ongattserverdisconnected = onDisconnect;
+    $("status").textContent = "연결 중";
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE);
+    const tx = await service.getCharacteristic(TX);
+    rx = await service.getCharacteristic(RX);
+    tx.oncharacteristicvaluechanged = onMessage;
+    await tx.startNotifications();
+    $("c1").className = "ok";
+    setState(true, `${device.name || "장치"} 연결됨`);
+    log("연결됨");
+  } catch (error) {
+    if (device && device.gatt.connected) device.gatt.disconnect();
+    setState(false, "연결 안 됨");
+    log(`실패 ${error.name}: ${error.message}`);
+  }
+};
+$("disconnect").onclick = () => device.gatt.disconnect();
+$("form").onsubmit = async event => {
+  event.preventDefault();
+  sent = $("text").value;
+  try {
+    log(`송신 ${sent}`);
+    await rx.writeValueWithResponse(new TextEncoder().encode(sent));
+  } catch (error) {
+    log(`실패 ${error.name}: ${error.message}`);
+  }
+};
+if (!navigator.bluetooth) {
+  $("connect").disabled = true;
+  $("status").textContent = "이 브라우저나 주소에서는 Web Bluetooth를 쓸 수 없습니다. PC Chrome/Edge에서 127.0.0.1로 여세요.";
+}
+</script>
+</body>
+</html>
