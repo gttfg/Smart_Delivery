@@ -16,6 +16,8 @@
   const SAMPLES = window.DRIVE_SAMPLES;
   let selectedId = null;
   let saved = []; // 저장된 운행. refresh()가 채운다
+  let confirmId = null; // 삭제를 확인하는 중인 운행
+  let deleting = false;
   let request = 0; // 늦게 도착한 이전 선택의 데이터를 버리기 위한 번호
 
   const eventTypes = (drive) => (drive.sample ? SAMPLE_EVENTS : SENSOR_EVENTS);
@@ -79,7 +81,9 @@
   }
 
   function renderList(drives) {
-    const focusedId = body.contains(document.activeElement) ? document.activeElement.closest("tr").dataset.id : null;
+    const focused = body.contains(document.activeElement) ? document.activeElement : null;
+    const focusedId = focused?.closest("tr").dataset.id;
+    const focusedAction = focused?.dataset.action;
     const savedCount = drives.filter((d) => !d.sample).length;
     $("drive-list-count").textContent =
       `저장된 운행 ${savedCount}건 · 화면 예시 ${drives.length - savedCount}건 · 행을 누르면 해당 운행으로 바뀝니다.`;
@@ -92,12 +96,70 @@
       button.type = "button";
       add(start, "span", `drive-tag ${drive.sample ? "is-sample" : "is-saved"}`, drive.sample ? "예시" : "저장됨");
       add(start, "span", "drive-tag is-viewing", "표시 중");
-      add(row, "td", "", formatLength(drive.durationSec));
-      add(row, "td", drive.events ? "" : "is-empty", eventSummary(drive));
-      add(row, "td", drive.score === null ? "is-empty" : "", drive.score === null ? "–" : `${drive.score}점`);
-      if (drive.id === focusedId) button.focus();
+      if (drive.id === confirmId) addConfirm(row);
+      else addCells(row, drive, button.textContent);
+      if (drive.id === focusedId) (row.querySelector(`[data-action="${focusedAction}"]`) ?? button).focus();
     }
     markSelected();
+  }
+
+  function addAction(parent, action, text, label) {
+    const button = add(parent, "button", `drive-action is-${action}`, text);
+    button.type = "button";
+    button.dataset.action = action;
+    if (label) button.setAttribute("aria-label", label);
+    return button;
+  }
+
+  function addCells(row, drive, name) {
+    add(row, "td", "", formatLength(drive.durationSec));
+    add(row, "td", drive.events ? "" : "is-empty", eventSummary(drive));
+    add(row, "td", drive.score === null ? "is-empty" : "", drive.score === null ? "–" : `${drive.score}점`);
+    const cell = add(row, "td", "drive-action-cell");
+    if (!drive.sample) addAction(cell, "ask", "삭제", `${name} 운행 삭제`);
+  }
+
+  function addConfirm(row) {
+    row.classList.add("is-confirming");
+    const cell = add(row, "td", "drive-confirm");
+    cell.colSpan = 4;
+    const box = add(cell, "div");
+    add(box, "span", "", "센서 기록까지 삭제할까요? 되돌릴 수 없습니다.").id = "drive-confirm-text";
+    for (const button of [addAction(box, "delete", "삭제"), addAction(box, "cancel", "취소")]) {
+      button.setAttribute("aria-describedby", "drive-confirm-text");
+      button.disabled = deleting;
+    }
+  }
+
+  function setStatus(text) {
+    $("drive-list-status").textContent = text;
+  }
+
+  function setConfirm(id) {
+    const previous = confirmId;
+    confirmId = id;
+    setStatus("");
+    renderList(allDrives());
+    // 잘못 눌러도 지워지지 않게 취소에 초점을 둔다.
+    const row = [...body.rows].find((r) => r.dataset.id === (id ?? previous));
+    row?.querySelector(id ? '[data-action="cancel"]' : '[data-action="ask"]')?.focus();
+  }
+
+  async function deleteDrive(drive) {
+    deleting = true;
+    renderList(allDrives());
+    let text;
+    try {
+      const stored = await window.deleteSavedDrive(drive.start);
+      text = stored ? "운행을 삭제했습니다." : "삭제했지만 브라우저에 저장하지 못해 새로고침하면 다시 나타날 수 있습니다.";
+    } catch {
+      text = "센서 기록을 지우지 못해 운행을 삭제하지 않았습니다. 다시 시도해 주세요.";
+    }
+    deleting = false;
+    confirmId = null;
+    await update();
+    setStatus(text);
+    if (!panel.hidden) panel.focus();
   }
 
   function markSelected() {
@@ -214,15 +276,22 @@
     renderChart(drive);
   }
 
+  // 센서 기록이 있는 가장 최근 운행. 없으면 예시
+  function defaultDrive() {
+    return saved.filter((d) => d.hasSensor).sort((a, b) => b.start - a.start)[0] ?? SAMPLES[0];
+  }
+
   function select(id) {
     const drives = allDrives();
-    const drive = drives.find((d) => d.id === id) || SAMPLES[0];
+    const drive = drives.find((d) => d.id === id) || defaultDrive();
     selectedId = drive.id;
     markSelected();
     renderDetail(drive, drives);
   }
 
   function setOpen(open) {
+    confirmId = null;
+    setStatus("");
     if (open) renderList(allDrives());
     panel.hidden = !open;
     toggle.setAttribute("aria-expanded", String(open));
@@ -231,15 +300,19 @@
 
   // 목록은 아래 박스 위에 겹쳐 열리므로 고르거나 바깥을 누르면 닫는다.
   function closeList() {
-    if (panel.hidden) return;
+    if (panel.hidden || deleting) return;
     const hadFocus = panel.contains(document.activeElement);
     setOpen(false);
     if (hadFocus) toggle.focus();
   }
 
-  toggle.addEventListener("click", () => setOpen(panel.hidden));
+  toggle.addEventListener("click", () => {
+    if (!deleting) setOpen(panel.hidden);
+  });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeList();
+    if (event.key !== "Escape") return;
+    if (confirmId && !deleting) setConfirm(null);
+    else closeList();
   });
   document.addEventListener("pointerdown", (event) => {
     if (!event.target.closest(".trip")) closeList();
@@ -247,7 +320,13 @@
 
   body.addEventListener("click", (event) => {
     const row = event.target.closest("tr");
-    if (!row) return;
+    if (!row || deleting) return;
+    const action = event.target.closest("[data-action]")?.dataset.action;
+    const drive = saved.find((d) => d.id === row.dataset.id);
+    if (action === "ask") setConfirm(row.dataset.id);
+    else if (action === "cancel") setConfirm(null);
+    else if (action === "delete" && drive) deleteDrive(drive);
+    if (action || row.dataset.id === confirmId) return; // 확인 중인 행은 눌러도 바뀌지 않는다
     if (row.dataset.id !== selectedId) select(row.dataset.id);
     closeList();
   });
@@ -257,6 +336,7 @@
     await refresh();
     const drives = allDrives();
     const drive = drives.find((d) => d.id === selectedId);
+    if (!drives.some((d) => d.id === confirmId)) confirmId = null;
     if (!panel.hidden) renderList(drives);
     if (!drive) select(selectedId);
     else $("trip-label").textContent = drives[0].id === drive.id ? "최근 운행" : "선택한 운행";
@@ -271,9 +351,5 @@
     if (ended?.hasSensor) select(ended.id);
   });
 
-  // 처음에는 센서 기록이 있는 가장 최근 운행을, 없으면 예시를 보여 준다.
-  refresh().then(() => {
-    const latest = saved.filter((d) => d.hasSensor).sort((a, b) => b.start - a.start)[0];
-    select((latest ?? SAMPLES[0]).id);
-  });
+  update();
 })();

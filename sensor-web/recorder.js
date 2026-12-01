@@ -129,6 +129,26 @@
     return chain;
   }
 
+  // 한 운행의 센서 값을 모두 지운다. 진행 중인 저장이 끝난 뒤에 지워 다시 생기지 않게 한다.
+  function remove(drive) {
+    pending.delete(drive);
+    const done = chain.then(async () => {
+      pending.delete(drive);
+      const db = await openDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(["chunks", "meta"], "readwrite");
+        tx.oncomplete = () => resolve();
+        tx.onerror = tx.onabort = () => reject(tx.error);
+        tx.objectStore("meta").delete(drive);
+        const chunks = tx.objectStore("chunks");
+        const keys = chunks.index("drive").getAllKeys(drive);
+        keys.onsuccess = () => keys.result.forEach((key) => chunks.delete(key));
+      });
+    });
+    chain = done.catch(() => {});
+    return done;
+  }
+
   function setFailed(value) {
     failed = value;
   }
@@ -229,5 +249,5 @@
     return out;
   }
 
-  window.recorder = { flush, getMeta, getSamples, toChart, hasFailed: () => failed };
+  window.recorder = { flush, remove, getMeta, getSamples, toChart, hasFailed: () => failed };
 })();

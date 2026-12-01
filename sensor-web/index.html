@@ -8,7 +8,7 @@
       content="Smart Delivery Box의 운행 기록과 센서 상태를 확인하는 대시보드 시안"
     />
     <title>Smart Delivery | 운행 대시보드</title>
-    <link rel="stylesheet" href="styles.css?v=2" />
+    <link rel="stylesheet" href="styles.css?v=3" />
   </head>
   <body>
     <div class="app-shell">
@@ -246,6 +246,7 @@
 
           <div class="drive-list" id="drive-list" role="region" aria-label="이전 운행 목록" tabindex="0" hidden>
             <p id="drive-list-count"></p>
+            <p class="drive-list-status" id="drive-list-status" role="status"></p>
             <table>
               <thead>
                 <tr>
@@ -253,6 +254,7 @@
                   <th scope="col">운행 시간</th>
                   <th scope="col">이벤트</th>
                   <th scope="col">안전 점수</th>
+                  <th scope="col"><span class="visually-hidden">삭제</span></th>
                 </tr>
               </thead>
               <tbody id="drive-list-body"></tbody>
@@ -341,13 +343,13 @@
         <span>운행 기록</span>
       </a>
     </nav>
-    <script src="view.js?v=2"></script>
-    <script src="app.js?v=2"></script>
-    <script src="recorder.js?v=2"></script>
-    <script src="ble.js?v=2"></script>
-    <script src="tilt-chart.js?v=2"></script>
-    <script src="drive-samples.js?v=2"></script>
-    <script src="history.js?v=2"></script>
-    <script src="slider.js?v=2"></script>
+    <script src="view.js?v=3"></script>
+    <script src="app.js?v=3"></script>
+    <script src="recorder.js?v=3"></script>
+    <script src="ble.js?v=3"></script>
+    <script src="tilt-chart.js?v=3"></script>
+    <script src="drive-samples.js?v=3"></script>
+    <script src="history.js?v=3"></script>
+    <script src="slider.js?v=3"></script>
   </body>
 </html>
