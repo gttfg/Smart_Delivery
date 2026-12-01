@@ -6,6 +6,8 @@ const uint8_t MPU = 0x68;
 const int SDA_PIN = 21;
 const int SCL_PIN = 22;
 const int LED = 25; // 외장 LED
+const int RETRY_MS = 500;       // 초기화 재시도 간격
+const int READ_FAIL_MAX = 50;   // 연속 읽기 실패가 이만큼이면 센서를 다시 초기화
 const float TILT_LIMIT = 15.0f;
 const float IMPACT_LIMIT = 2.5f;
 const float LOW_G_LIMIT = 0.3f;
@@ -18,11 +20,14 @@ float roll = 0, pitch = 0;
 float fx = 0, fy = 0, fz = 1;
 unsigned long lastSample, lastPrint = 0, alertStart = 0;
 bool alert = false;
+int readFails = 0;
+uint8_t i2cError = 0; // 마지막 Wire.endTransmission() 결과
 
 bool writeReg(uint8_t reg, uint8_t val) {
   Wire.beginTransmission(MPU);
   Wire.write(reg); Wire.write(val);
-  return Wire.endTransmission() == 0;
+  i2cError = Wire.endTransmission();
+  return i2cError == 0;
 }
 
 int16_t readWord() {
@@ -47,37 +52,79 @@ bool readMPU(float &ax, float &ay, float &az,
   return true;
 }
 
-void setup() {
-  Serial.begin(115200);
-  pinMode(LED, OUTPUT);
+// 리셋이 통신 도중에 걸리면 센서가 SDA를 붙잡고 있을 수 있어 클럭을 보내 풀어 준다.
+void startI2C() {
+  Wire.end();
+  pinMode(SDA_PIN, INPUT_PULLUP);
+  digitalWrite(SCL_PIN, HIGH);
+  pinMode(SCL_PIN, OUTPUT_OPEN_DRAIN);
+  for (int i = 0; i < 9; i++) {
+    digitalWrite(SCL_PIN, LOW); delayMicroseconds(5);
+    digitalWrite(SCL_PIN, HIGH); delayMicroseconds(5);
+  }
+  // SCL이 HIGH일 때 SDA를 LOW에서 HIGH로 올려 STOP을 만든다.
+  digitalWrite(SCL_PIN, LOW);
+  digitalWrite(SDA_PIN, LOW);
+  pinMode(SDA_PIN, OUTPUT_OPEN_DRAIN); delayMicroseconds(5);
+  digitalWrite(SCL_PIN, HIGH); delayMicroseconds(5);
+  digitalWrite(SDA_PIN, HIGH); delayMicroseconds(5);
   Wire.begin(SDA_PIN, SCL_PIN);
   Wire.setClock(400000);
-  if (!writeReg(0x6B, 0x01) || // 절전 해제
-      !writeReg(0x1A, 0x02) || // 저역통과 필터
-      !writeReg(0x19, 9)    || // 100Hz
-      !writeReg(0x1B, 0x08) || // 자이로 ±500 deg/s
-      !writeReg(0x1C, 0x10)) { // 가속도 ±8g
-    Serial.println(F("MPU6050 init error"));
-    while (true) { digitalWrite(LED, HIGH); delay(200);
-                   digitalWrite(LED, LOW); delay(200); }
+}
+
+bool initMPU() {
+  return writeReg(0x6B, 0x01) && // 절전 해제
+         writeReg(0x1A, 0x02) && // 저역통과 필터
+         writeReg(0x19, 9)    && // 100Hz
+         writeReg(0x1B, 0x08) && // 자이로 ±500 deg/s
+         writeReg(0x1C, 0x10);   // 가속도 ±8g
+}
+
+// 센서가 응답할 때까지 다시 시도한다. 나중에 센서를 연결해도 이어서 동작한다.
+void connectMPU() {
+  startI2C();
+  while (!initMPU()) {
+    Serial.print(F("MPU6050 init error (I2C code "));
+    Serial.print(i2cError);
+    Serial.println(F("), retrying"));
+    digitalWrite(LED, HIGH); delay(RETRY_MS / 2);
+    digitalWrite(LED, LOW); delay(RETRY_MS / 2);
+    startI2C();
   }
   delay(200);
+}
+
+// 현재 가속도로 자세와 필터의 시작값을 맞춘다.
+bool startAttitude() {
+  float ax, ay, az, gx, gy, gz;
+  if (!readMPU(ax, ay, az, gx, gy, gz)) return false;
+  fx = ax; fy = ay; fz = az;
+  roll = atan2(ay, az) * RAD_TO_DEG;
+  pitch = atan2(-ax, sqrt(ay*ay + az*az)) * RAD_TO_DEG;
+  return true;
+}
+
+bool calibrate() {
   Serial.println(F("Keep sensor still for calibration"));
   float ax, ay, az, gx, gy, gz;
+  float sumX = 0, sumY = 0, sumZ = 0;
   int n = 0;
   for (int i = 0; i < 200; i++) {
     if (readMPU(ax, ay, az, gx, gy, gz)) {
-      biasX += gx; biasY += gy; biasZ += gz; n++;
+      sumX += gx; sumY += gy; sumZ += gz; n++;
     }
     delay(10);
   }
-  if (n == 0) { Serial.println(F("Calibration error")); while (true) {} }
-  biasX /= n; biasY /= n; biasZ /= n;
-  if (readMPU(ax, ay, az, gx, gy, gz)) {
-    fx = ax; fy = ay; fz = az;
-    roll = atan2(ay, az) * RAD_TO_DEG;
-    pitch = atan2(-ax, sqrt(ay*ay + az*az)) * RAD_TO_DEG;
-  }
+  if (n == 0) { Serial.println(F("Calibration error, retrying")); return false; }
+  biasX = sumX / n; biasY = sumY / n; biasZ = sumZ / n;
+  return true;
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LED, OUTPUT);
+  delay(100); // 센서 전원이 안정될 시간
+  do { connectMPU(); } while (!calibrate() || !startAttitude());
   Serial.println(F("ms,ax_g,ay_g,az_g,gx_dps,gy_dps,gz_dps,A_g,roll,pitch,targetRoll,targetPitch,impact,lowG"));
   lastSample = micros();
 }
@@ -90,8 +137,16 @@ void loop() {
   float ax, ay, az, gx, gy, gz;
   if (!readMPU(ax, ay, az, gx, gy, gz)) {
     digitalWrite(LED, HIGH); // 센서 오류 표시
+    if (++readFails >= READ_FAIL_MAX) {
+      Serial.println(F("MPU6050 read error, reconnecting"));
+      do { connectMPU(); } while (!startAttitude());
+      readFails = 0;
+      alert = false;
+      lastSample = micros();
+    }
     return;
   }
+  readFails = 0;
   gx -= biasX; gy -= biasY; gz -= biasZ;
   float A = sqrt(ax*ax + ay*ay + az*az);
   float ar = atan2(ay, az) * RAD_TO_DEG;
