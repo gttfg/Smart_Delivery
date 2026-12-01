@@ -1,4 +1,4 @@
-// 모든 화면: 날짜. 대시보드: 운행 시작·종료, 타이머, 운행 기록 저장. 센서 데이터는 다루지 않는다.
+// 날짜, 운행 시작·종료, 타이머, 운행 목록 저장. 센서 값은 recorder.js가 저장한다.
 (() => {
   "use strict";
 
@@ -6,7 +6,7 @@
   const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
   const $ = (id) => document.getElementById(id);
   const els = {
-    date: $("today"),
+    dates: document.querySelectorAll("[data-today]"),
     count: $("today-count"),
     title: $("drive-title"),
     badge: $("drive-state"),
@@ -72,14 +72,14 @@
     const today = new Date(now);
     const active = state.activeSince !== null;
 
-    setText(els.date, `${today.getMonth() + 1}월 ${today.getDate()}일 · ${WEEKDAYS[today.getDay()]}요일`);
-    if (!els.start) return;
-
+    const date = `${today.getMonth() + 1}월 ${today.getDate()}일 · ${WEEKDAYS[today.getDay()]}요일`;
+    els.dates.forEach((el) => setText(el, date));
     setText(els.count, `${state.drives.filter((d) => isSameDay(d.start, now)).length}건`);
     setText(els.timer, formatDuration(active ? now - state.activeSince : 0));
     setText(els.title, active ? "운행 기록 중" : "새 운행 기록");
     setText(els.badgeText, active ? "기록 중" : "기록 대기");
     els.badge.classList.toggle("is-active", active);
+    if (active) showActiveMessage();
     if (!pressing) {
       els.start.disabled = active;
       els.stop.disabled = !active;
@@ -100,23 +100,30 @@
     }, PRESS_MS);
   }
 
+  function activeText() {
+    const sensor = window.getSensorState();
+    if (sensor === "off") return "운행 시간을 기록하고 있습니다. 센서는 연결되지 않았습니다.";
+    if (sensor === "waiting") return "운행 시간을 기록하고 있습니다. 센서에 연결됐지만 값을 받지 못하고 있습니다.";
+    if (window.recorder.hasFailed()) return "운행 시간을 기록하고 있습니다. 센서 값은 저장하지 못하고 있습니다.";
+    return "운행 시간과 센서 값을 기록하고 있습니다.";
+  }
+
   function showActiveMessage() {
     setText(
       els.message,
-      "운행 시간을 기록하고 있습니다. 센서는 연결되지 않았습니다." +
+      activeText() +
         (storageOk ? "" : " 브라우저에 저장하지 못해 새로고침하면 사라집니다.")
     );
   }
 
-  // 운행 기록 페이지(history.js)에서 사용한다.
+  // recorder.js에서 사용한다. 운행 중이 아니면 null
+  window.getActiveDrive = () => state.activeSince;
+
+  // history.js에서 사용한다.
   window.getSavedDrives = () => {
     load();
     return state.drives.map((drive) => ({ ...drive }));
   };
-
-  render();
-  setInterval(render, 250);
-  if (!els.start) return; // 운행 기록 페이지
 
   els.start.addEventListener("click", () => {
     if (pressing) return;
@@ -145,6 +152,8 @@
         `운행 시간 ${formatDuration(end - start)}을 ` +
           (storageOk ? "저장했습니다." : "기록했지만 브라우저에 저장하지 못했습니다.")
       );
+      // 남은 센서 값까지 저장한 뒤 운행 기록 화면에 알린다.
+      window.recorder.flush().then(() => window.dispatchEvent(new CustomEvent("drive-ended", { detail: start })));
     }
     render();
   });
@@ -159,6 +168,8 @@
   });
 
   load();
-  if (state.activeSince !== null) showActiveMessage();
-  render();
+  document.addEventListener("DOMContentLoaded", () => {
+    render();
+    setInterval(render, 250);
+  });
 })();

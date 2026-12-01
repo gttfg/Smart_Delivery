@@ -85,6 +85,13 @@
     setState($("accel-state"), !value ? empty : impact ? "충격 후보" : lowG ? "저중력 후보" : "정상", impact || lowG);
   }
 
+  // 운행 중 안내에 쓴다. off: 연결 안 됨, waiting: 연결됐지만 값 없음, live: 값 수신 중
+  window.getSensorState = () => {
+    if (phase !== "connected") return "off";
+    const live = !badFormat && reading !== null && !reading.sensorError && Date.now() - lastMessageAt <= STALE_MS;
+    return live ? "live" : "waiting";
+  };
+
   function setState(el, text, warn) {
     setText(el, text);
     el.classList.toggle("is-warn", Boolean(warn));
@@ -100,6 +107,7 @@
     if (!view || view.byteLength !== PACKET_BYTES || view.getUint8(0) !== PACKET_VERSION) return null;
     const flags = view.getUint8(1);
     return {
+      flags,
       impact: (flags & FLAG_IMPACT) !== 0,
       lowG: (flags & FLAG_LOW_G) !== 0,
       sensorError: (flags & FLAG_SENSOR_ERROR) !== 0,
@@ -124,6 +132,7 @@
       reading = parsed;
       if (parsed.impact) alertAt.impact = lastMessageAt;
       if (parsed.lowG) alertAt.lowG = lastMessageAt;
+      window.dispatchEvent(new CustomEvent("ble-reading", { detail: parsed }));
     }
     render();
   }
@@ -170,7 +179,7 @@
       tx = characteristic;
       tx.addEventListener("characteristicvaluechanged", onMessage);
       linkedAt = Date.now();
-      setPhase("connected", `${target.name || "ESP32"}에 연결했습니다. 다른 화면으로 이동하면 끊깁니다.`);
+      setPhase("connected", `${target.name || "ESP32"}에 연결했습니다. 새로고침하거나 창을 닫으면 끊깁니다.`);
       return true;
     } catch (error) {
       if (id === attempt) closeGatt(target);

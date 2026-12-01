@@ -8,7 +8,7 @@
     { key: "pitch", name: "Pitch (앞뒤)" },
   ];
   const SVG_NS = "http://www.w3.org/2000/svg";
-  const EVENT_WINDOW_SEC = 8;
+  const LABEL_GAP_PX = 64; // 이벤트 이름이 겹치지 않게 하는 최소 간격
 
   function svg(tag, attrs, parent, text) {
     const el = document.createElementNS(SVG_NS, tag);
@@ -30,6 +30,12 @@
     `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
   const formatAngle = (value) =>
     Number.isFinite(value) ? `${value < 0 ? "−" : ""}${Math.abs(value).toFixed(1)}°` : "측정값 없음";
+
+  // 눈금이 5칸을 넘지 않는 간격(초)
+  function timeStep(durationSec) {
+    const steps = [5, 10, 30, 60, 120, 300, 600, 1200, 1800, 3600];
+    return steps.find((step) => durationSec / step <= 5) ?? Math.ceil(durationSec / 18000) * 3600;
+  }
 
   function peakOf(samples, key) {
     return samples.reduce(
@@ -80,15 +86,23 @@
       html("th", "", headRow, title).scope = "col";
     }
     const body = html("tbody", "", table);
-    for (const s of samples) {
+    const nearestRow = new Map();
+    for (const e of events) {
+      const i = samples.reduce((best, s, k) => (Math.abs(s.t - e.t) < Math.abs(samples[best].t - e.t) ? k : best), 0);
+      nearestRow.set(i, [...(nearestRow.get(i) ?? []), e.label]);
+    }
+    for (const [i, s] of samples.entries()) {
       const row = html("tr", "", body);
       html("td", "", row, formatTime(s.t));
       for (const { key } of SERIES) html("td", "", row, formatAngle(s[key]));
-      html("td", "", row, events.filter((e) => e.t === s.t).map((e) => e.label).join(", "));
+      html("td", "", row, (nearestRow.get(i) ?? []).join(", "));
     }
 
     const largest = Math.max(...peaks.map((p) => Math.abs(p.sample[p.key])), 0);
     const yMax = Math.max(30, Math.ceil(largest / TILT_LIMIT) * TILT_LIMIT);
+    // 값이 크면 눈금을 성기게 하되 경고선은 항상 표시한다.
+    const yStep = yMax <= 45 ? TILT_LIMIT : yMax <= 90 ? 30 : 60;
+    const eventWindow = Math.min(4, Math.max(0.5, durationSec / 200));
     let chart = null;
     let selected = null;
 
@@ -104,11 +118,12 @@
 
       for (let v = -yMax; v <= yMax; v += TILT_LIMIT) {
         const isLimit = Math.abs(v) === TILT_LIMIT;
+        if (!isLimit && v % yStep !== 0) continue;
         svg("line", { class: isLimit ? "limit" : "grid", x1: m.left, x2: width - m.right, y1: y(v), y2: y(v) }, root);
         svg("text", { class: "axis", x: m.left - 8, y: y(v) + 4, "text-anchor": "end" }, root, `${v < 0 ? "−" : ""}${Math.abs(v)}°`);
       }
 
-      const step = 600;
+      const step = timeStep(durationSec);
       const ticks = [];
       for (let t = 0; t < durationSec; t += step) ticks.push(t);
       const last = ticks[ticks.length - 1];
@@ -119,10 +134,14 @@
         svg("text", { class: "axis", x: x(t), y: height - 8, "text-anchor": anchor }, root, formatTime(t));
       });
 
-      for (const e of events) {
+      let labelEnd = -Infinity;
+      for (const e of [...events].sort((p, q) => p.t - q.t)) {
         svg("line", { class: "event-line", x1: x(e.t), x2: x(e.t), y1: m.top - 8, y2: height - m.bottom }, root);
         svg("circle", { class: `event-mark ${e.type}`, cx: x(e.t), cy: m.top - 8, r: 5 }, root);
-        svg("text", { class: "event-label", x: x(e.t), y: m.top - 19, "text-anchor": "middle" }, root, e.label);
+        if (x(e.t) - labelEnd < LABEL_GAP_PX) continue; // 이름은 툴팁과 표에 있다
+        labelEnd = x(e.t);
+        const px = Math.min(width - 30, Math.max(30, x(e.t)));
+        svg("text", { class: "event-label", x: px, y: m.top - 19, "text-anchor": "middle" }, root, e.label);
       }
 
       for (const { key } of SERIES) {
@@ -205,7 +224,7 @@
       chart.cursor.setAttribute("visibility", "visible");
 
       tooltip.replaceChildren();
-      const near = events.find((e) => Math.abs(e.t - s.t) <= EVENT_WINDOW_SEC / 2);
+      const near = events.find((e) => Math.abs(e.t - s.t) <= eventWindow);
       html("div", "tilt-tooltip-time", tooltip, formatTime(s.t) + (near ? ` · ${near.label}` : ""));
       for (const { key, name } of SERIES) {
         const row = html("div", "tilt-tooltip-row", tooltip);
@@ -258,4 +277,5 @@
   }
 
   window.renderTiltChart = renderTiltChart;
+  window.timeStep = timeStep; // history.js의 타임라인도 같은 눈금을 쓴다
 })();
