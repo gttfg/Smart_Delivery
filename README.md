@@ -30,14 +30,14 @@ Smart Delivery Box는 배달 중 급정거·급커브·충격으로 음식물이
 
 1차 프로토타입은 모터 없이 기울기와 충격을 측정하고 상태를 표시하는 구성입니다.
 
-- Arduino Uno
+- ESP32-WROOM-32 개발보드
 - MPU-6050 관성 센서 1개
 - 상태 표시 LED
 - USB 시리얼 모니터
 
-`MPU-6050` → `Arduino Uno` → `LED 경고 / 시리얼 로그`
+`MPU-6050` → `ESP32-WROOM-32` → `LED 경고 / 시리얼 로그`
 
-코드는 [Phase1Sensor.ino](./hardware-control/Phase1Sensor/Phase1Sensor.ino), 배선과 실험 절차는 [1차 프로토타입 가이드](./docs/research/phase1-prototype.md)에서 확인할 수 있습니다.
+코드는 [Phase1Sensor.ino](./hardware-control/Phase1Sensor/Phase1Sensor.ino), 배선과 실험 절차는 [1차 프로토타입 가이드](./docs/research/phase1-prototype.md)에서 확인할 수 있습니다. 가이드의 배선은 Arduino Uno 기준이므로, 현재 배선은 [rules.md](./docs/rules.md) 6절을 따릅니다.
 
 > 📷 장비 제작과 사진 촬영을 진행하고 있습니다. 실물 사진은 촬영 후 추가할 예정입니다.
 
@@ -45,7 +45,7 @@ Smart Delivery Box는 배달 중 급정거·급커브·충격으로 음식물이
 <p align="left">
   <img src="./images/hardware/current-prototype.jpg" width="75%" alt="Smart Delivery Box 1차 프로토타입">
   <br>
-  <sub>Arduino Uno와 MPU-6050으로 제작한 1차 프로토타입</sub>
+  <sub>ESP32-WROOM-32와 MPU-6050으로 제작한 1차 프로토타입</sub>
 </p>
 
 <p align="left">
@@ -132,7 +132,7 @@ Smart Delivery Box는 배달 중 급정거·급커브·충격으로 음식물이
 
 ### Dashboard and Board Configuration
 
-대시보드 시안은 ESP32-WROOM과 Wi-Fi 연결을 가정하지만, 현재 센서 프로토타입은 Arduino Uno와 USB 시리얼을 기준으로 합니다. 두 구성을 연결할 통신 구조는 후속 개발 범위입니다.
+센서 프로토타입은 Arduino Uno를 기준으로 시작했지만 ESP32-WROOM-32로 바꾸었습니다. 대시보드는 PC 웹에서 BLE로 연결하고 USB 시리얼은 실험 기록용으로 유지하기로 했습니다. BLE 연동은 아직 구현하지 않았으며, 대시보드 시안의 통신 방식 표기(Wi-Fi)는 연동할 때 바꿀 예정입니다.
 
 ---
 
@@ -194,10 +194,10 @@ Smart Delivery Box는 배달 중 급정거·급커브·충격으로 음식물이
 `HTML` `CSS` `JavaScript`
 
 **Embedded & Hardware**  
-`Arduino Uno` `Arduino C++` `MPU-6050` `LED`
+`ESP32-WROOM-32` `Arduino C++` `MPU-6050` `LED`
 
 **Planned**  
-`MG996R` `2-Axis Gimbal` `ESP32-WROOM` `Wi-Fi`
+`MG996R` `2-Axis Gimbal` `BLE`
 
 ---
 
