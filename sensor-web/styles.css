@@ -222,7 +222,11 @@ svg {
 .topbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
+}
+
+.topbar > div:first-child {
+  margin-right: auto;
 }
 
 .eyebrow,
@@ -285,21 +289,18 @@ svg {
 }
 
 .status-row {
-  display: grid;
-  margin: 34px 0 22px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  overflow: hidden;
+  display: flex;
+  min-height: 44px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border-radius: 13px;
   background: #fff;
 }
 
 .status-item {
   display: flex;
-  min-height: 82px;
   align-items: center;
-  gap: 13px;
-  padding: 17px 24px;
+  gap: 8px;
+  padding: 0 13px;
 }
 
 .status-item + .status-item {
@@ -307,23 +308,15 @@ svg {
 }
 
 .status-icon {
-  display: grid;
-  width: 39px;
-  height: 39px;
-  flex: 0 0 39px;
-  place-items: center;
-  border-radius: 12px;
-  background: rgba(207, 48, 44, 0.08);
   color: var(--green);
 }
 
 .status-item.warning .status-icon {
-  background: rgba(248, 194, 61, 0.22);
   color: #966000;
 }
 
 .status-icon svg {
-  width: 20px;
+  width: 18px;
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
@@ -334,21 +327,27 @@ svg {
 .status-item > div {
   display: flex;
   flex-direction: column;
+  line-height: 1.25;
+  white-space: nowrap;
 }
 
 .status-item span:not(.status-icon) {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .status-item strong {
-  margin-top: 3px;
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 700;
+}
+
+.dashboard-main {
+  padding-bottom: 28px;
 }
 
 .dashboard-grid {
   display: grid;
+  margin-top: 24px;
   grid-template-columns: minmax(0, 1.65fr) minmax(300px, 0.75fr);
   gap: 22px;
 }
@@ -1545,6 +1544,121 @@ svg {
   display: none;
 }
 
+/* 상단 상태가 좁은 창에서도 날짜와 겹치지 않게 한다. */
+@media (max-width: 1240px) {
+  .status-icon {
+    display: none;
+  }
+
+  .status-item {
+    padding-inline: 11px;
+  }
+}
+
+/* 높이가 낮은 PC 창에서도 대시보드를 스크롤 없이 보이게 한다. */
+@media (min-width: 1081px) and (max-height: 820px) {
+  .dashboard-main {
+    padding-top: 22px;
+    padding-bottom: 18px;
+  }
+
+  .dashboard-grid {
+    margin-top: 16px;
+    gap: 16px;
+  }
+
+  .dashboard-main .side-panel {
+    gap: 16px;
+  }
+
+  .dashboard-main .drive-card {
+    padding-block: 22px 24px;
+  }
+
+  .dashboard-main .drive-visual {
+    flex-basis: 120px;
+  }
+
+  .dashboard-main .drive-actions {
+    margin-top: 20px;
+  }
+
+  .dashboard-main .panel-card {
+    padding: 18px 22px;
+  }
+
+  .dashboard-main .device-illustration {
+    height: 146px;
+  }
+
+  .dashboard-main .device-meta div {
+    padding: 9px 0;
+  }
+}
+
+@media (min-width: 1081px) and (max-height: 720px) {
+  .dashboard-main {
+    padding-top: 14px;
+    padding-bottom: 12px;
+  }
+
+  .dashboard-grid {
+    margin-top: 12px;
+    gap: 12px;
+  }
+
+  .dashboard-main .side-panel {
+    gap: 12px;
+  }
+
+  .dashboard-main .drive-card {
+    padding-block: 16px 18px;
+  }
+
+  .dashboard-main .drive-visual {
+    flex-basis: 90px;
+  }
+
+  .dashboard-main .timer-block strong {
+    font-size: 40px;
+  }
+
+  .dashboard-main .drive-actions {
+    margin-top: 14px;
+  }
+
+  .dashboard-main .button {
+    min-height: 50px;
+  }
+
+  .dashboard-main .panel-card {
+    padding: 14px 20px;
+  }
+
+  .dashboard-main .device-illustration {
+    height: 84px;
+  }
+
+  .dashboard-main .signal-ring,
+  .dashboard-main .chip::before,
+  .dashboard-main .chip::after {
+    display: none;
+  }
+
+  .dashboard-main .device-meta div {
+    padding: 6px 0;
+  }
+
+  .dashboard-main .sensor-list {
+    margin-top: 14px;
+  }
+
+  .dashboard-main .sensor-item + .sensor-item {
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+}
+
 @media (max-width: 1080px) {
   .sidebar {
     width: 210px;
@@ -1583,6 +1697,7 @@ svg {
   }
 
   .topbar {
+    flex-wrap: wrap;
     align-items: flex-start;
   }
 
@@ -1591,32 +1706,15 @@ svg {
   }
 
   .status-row {
-    margin-top: 25px;
-    grid-template-columns: repeat(3, minmax(96px, 1fr));
-    overflow-x: auto;
+    order: 1;
+    width: 100%;
+    margin-top: 6px;
   }
 
   .status-item {
-    min-height: 94px;
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 8px;
-    padding: 14px;
-  }
-
-  .status-icon {
-    width: 32px;
-    height: 32px;
-    flex-basis: 32px;
-    border-radius: 10px;
-  }
-
-  .status-icon svg {
-    width: 17px;
-  }
-
-  .status-item strong {
-    font-size: 14px;
+    flex: 1;
+    justify-content: center;
+    padding: 8px 6px;
   }
 
   .drive-card {
