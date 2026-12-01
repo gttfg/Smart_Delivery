@@ -58,7 +58,7 @@ void controlMotor(const SensorData& body, const SensorData& tray,
 | `PRINT_MS` | 100 | 시리얼 출력 주기 (ms) |
 | `ALERT_MS` | 1000 | 충격·저중력 경고 유지 시간 (ms) |
 
-LED: 정상 꺼짐, 기울기 경고 느린 점멸, 충격·저중력 후보 빠른 점멸, 센서 읽기 오류 켜짐, 초기화 오류 점멸 반복.
+LED: 정상 꺼짐, 기울기 경고 느린 점멸, 충격·저중력 후보 빠른 점멸, 센서 읽기 오류 켜짐, 초기화 오류는 점멸하며 응답할 때까지 다시 시도.
 
 ## 4. 시리얼 출력
 
@@ -83,7 +83,7 @@ ms,ax_g,ay_g,az_g,gx_dps,gy_dps,gz_dps,A_g,roll,pitch,targetRoll,targetPitch,imp
 
 ## 6. 보드와 배선
 
-보드는 ESP32-WROOM-32 개발보드이다 (D-05). 센서는 GY-521 모듈을 가정하며 실제 배선은 미확인이다.
+보드는 ESP32-WROOM-32 개발보드이다 (D-05). 센서는 GY-521 모듈을 가정하며 본체 A는 이 배선으로 응답을 확인했고(2026-12-01) 받침대 B는 미확인이다.
 
 | 센서 핀 | 본체 A | 받침대 B |
 | --- | --- | --- |
