@@ -1,11 +1,18 @@
-// 대시보드와 ESP32의 BLE 연결. 연결, 수신 확인, 끊김, 재연결까지만 다룬다.
-// 센서 값의 전송 형식은 정하지 않았으므로 메시지 내용을 해석하지 않는다 (Q-08).
+// 대시보드와 ESP32의 BLE 연결과 실시간 센서 표시. 전송 형식은 docs/rules.md 7절
 (() => {
   "use strict";
 
-  // 시험 스케치 hardware-control/BleTest/BleTest.ino와 같아야 한다.
-  const SERVICE_UUID = "7a2e0001-5c1d-4b8e-9f3a-2d6c8b1e4f70";
-  const TX_UUID = "7a2e0002-5c1d-4b8e-9f3a-2d6c8b1e4f70";
+  // hardware-control/Phase1Sensor/BleLink.h와 같아야 한다.
+  const SERVICE_UUID = "7a2e0101-5c1d-4b8e-9f3a-2d6c8b1e4f70";
+  const TX_UUID = "7a2e0102-5c1d-4b8e-9f3a-2d6c8b1e4f70";
+
+  const PACKET_VERSION = 1;
+  const PACKET_BYTES = 12;
+  const FLAG_IMPACT = 0x01;
+  const FLAG_LOW_G = 0x02;
+  const FLAG_SENSOR_ERROR = 0x04;
+  const TILT_LIMIT = 15; // docs/rules.md의 TILT_LIMIT와 같아야 한다 (deg)
+  const ALERT_MS = 1000; // docs/rules.md의 ALERT_MS와 같아야 한다
 
   const CONNECT_TIMEOUT_MS = 15000;
   const STALE_MS = 5000; // 이 시간 동안 수신이 없으면 응답 없음으로 표시
@@ -22,6 +29,9 @@
   let lastMessageAt = null;
   let linkedAt = 0;
   let message = "";
+  let reading = null; // 마지막으로 해석한 값. null이면 표시할 값이 없다.
+  let badFormat = false;
+  let alertAt = { impact: 0, lowG: 0 };
   let attempt = 0; // 취소되거나 오래된 연결 시도의 결과를 버리기 위한 번호
 
   const VIEWS = {
@@ -44,12 +54,60 @@
     $("ble-foot-dot").dataset.state = view;
     button.dataset.state = view;
     setText(button, VIEWS[phase].button);
-    setText($("ble-live"), phase === "connected" ? "센서 데이터 없음" : "대기");
+    renderSensor(phase === "connected" && !stale);
     setText(
       $("ble-sync"),
       lastMessageAt === null ? "기록 없음" : new Date(lastMessageAt).toTimeString().slice(0, 8)
     );
-    setText($("ble-message"), stale ? "연결되어 있지만 장치에서 오는 데이터가 없습니다." : message);
+    setText($("ble-message"), stale
+      ? "연결되어 있지만 장치에서 오는 데이터가 없습니다."
+      : badFormat && phase === "connected"
+        ? "장치가 보내는 형식을 읽을 수 없습니다. 스케치 버전을 확인하세요."
+        : message);
+  }
+
+  // 오래된 값을 실시간 값처럼 보이지 않게, 수신 중일 때만 숫자를 표시한다.
+  function renderSensor(live) {
+    const now = Date.now();
+    let status = "대기";
+    if (live) status = badFormat ? "형식 오류" : !reading ? "수신 대기" : reading.sensorError ? "센서 오류" : "수신 중";
+    setText($("ble-live"), status);
+
+    const value = live && !badFormat && reading && !reading.sensorError ? reading : null;
+    setText($("tilt-value"), value ? `${formatAngle(value.roll)} / ${formatAngle(value.pitch)}` : "--°");
+    setText($("accel-value"), value ? `${value.accel.toFixed(2)} g` : "-- g");
+
+    const empty = status === "센서 오류" ? "센서 오류" : "데이터 없음";
+    const tilted = value && (Math.abs(value.roll) >= TILT_LIMIT || Math.abs(value.pitch) >= TILT_LIMIT);
+    const impact = value && now - alertAt.impact < ALERT_MS;
+    const lowG = value && now - alertAt.lowG < ALERT_MS;
+    setState($("tilt-state"), !value ? empty : tilted ? "경고" : "안정", tilted);
+    setState($("accel-state"), !value ? empty : impact ? "충격 후보" : lowG ? "저중력 후보" : "정상", impact || lowG);
+  }
+
+  function setState(el, text, warn) {
+    setText(el, text);
+    el.classList.toggle("is-warn", Boolean(warn));
+  }
+
+  // −0.0°로 보이지 않게 반올림한 뒤 부호를 붙인다.
+  function formatAngle(value) {
+    const rounded = Math.round(value * 10) / 10;
+    return `${rounded < 0 ? "−" : ""}${Math.abs(rounded).toFixed(1)}°`;
+  }
+
+  function parse(view) {
+    if (!view || view.byteLength !== PACKET_BYTES || view.getUint8(0) !== PACKET_VERSION) return null;
+    const flags = view.getUint8(1);
+    return {
+      impact: (flags & FLAG_IMPACT) !== 0,
+      lowG: (flags & FLAG_LOW_G) !== 0,
+      sensorError: (flags & FLAG_SENSOR_ERROR) !== 0,
+      roll: view.getInt16(2, true) / 100,
+      pitch: view.getInt16(4, true) / 100,
+      accel: view.getUint16(6, true) / 1000,
+      ms: view.getUint32(8, true),
+    };
   }
 
   function setPhase(next, text = "") {
@@ -58,14 +116,24 @@
     render();
   }
 
-  function onMessage() {
+  function onMessage(event) {
     lastMessageAt = Date.now();
+    const parsed = parse(event.target.value);
+    badFormat = parsed === null;
+    if (parsed) {
+      reading = parsed;
+      if (parsed.impact) alertAt.impact = lastMessageAt;
+      if (parsed.lowG) alertAt.lowG = lastMessageAt;
+    }
     render();
   }
 
   function detach() {
     if (tx) tx.removeEventListener("characteristicvaluechanged", onMessage);
     tx = null;
+    reading = null;
+    badFormat = false;
+    alertAt = { impact: 0, lowG: 0 };
   }
 
   function withTimeout(promise) {
@@ -190,5 +258,5 @@
   }
 
   render();
-  setInterval(render, 1000);
+  setInterval(render, 250);
 })();

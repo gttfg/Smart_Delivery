@@ -7,10 +7,10 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parent.parent
 RULES = "docs/rules.md"
 SKETCH = "hardware-control/Phase1Sensor/Phase1Sensor.ino"
-BLE_SKETCH = "hardware-control/BleTest/BleTest.ino"
+BLE_LINK = "hardware-control/Phase1Sensor/BleLink.h"
 REQUIRED = [
     "README.md", "AGENTS.md", "CLAUDE.md", "docs/product.md", RULES,
-    "docs/architecture.md", "docs/plan.md", "docs/decisions.md", SKETCH, BLE_SKETCH,
+    "docs/architecture.md", "docs/plan.md", "docs/decisions.md", SKETCH, BLE_LINK,
     "sensor-web/index.html", "sensor-web/history.html",
     "sensor-web/styles.css", "sensor-web/app.js", "sensor-web/ble.js",
     "sensor-web/history.js", "sensor-web/slider.js",
@@ -55,12 +55,24 @@ def check_contract():
     chart = re.search(r"const TILT_LIMIT = ([\d.]+);", read("sensor-web/tilt-chart.js"))
     if not chart or float(chart.group(1)) != float(documented.get("TILT_LIMIT", "nan")):
         errors.append("TILT_LIMIT가 문서와 기울기 그래프에서 다름")
-    ble = read("sensor-web/ble.js")
+    ble, link = read("sensor-web/ble.js"), read(BLE_LINK)
     for name in ("SERVICE_UUID", "TX_UUID"):
-        board = re.search(rf'{name}\[\] = "([^"]+)"', read(BLE_SKETCH))
+        board = re.search(rf'{name}\[\] = "([^"]+)"', link)
         web = re.search(rf'{name} = "([^"]+)"', ble)
-        if not board or not web or board.group(1) != web.group(1):
-            errors.append(f"{name}가 BLE 스케치와 대시보드에서 다름")
+        if not board or not web or board.group(1) != web.group(1) or board.group(1) not in rules:
+            errors.append(f"{name}가 스케치, 대시보드, 문서에서 다름")
+    for name in ("PACKET_VERSION", "FLAG_IMPACT", "FLAG_LOW_G", "FLAG_SENSOR_ERROR"):
+        board = re.search(rf"{name} = (\w+);", link)
+        web = re.search(rf"{name} = (\w+);", ble)
+        if not board or not web or int(board.group(1), 0) != int(web.group(1), 0):
+            errors.append(f"{name}가 스케치와 대시보드에서 다름")
+    size = re.search(r"sizeof\(BlePacket\) == (\d+)", link)
+    if not size or f"PACKET_BYTES = {size.group(1)};" not in ble:
+        errors.append("BLE 묶음 크기가 스케치와 대시보드에서 다름")
+    for name in ("TILT_LIMIT", "ALERT_MS"):
+        web = re.search(rf"{name} = ([\d.]+);", ble)
+        if not web or float(web.group(1)) != float(documented.get(name, "nan")):
+            errors.append(f"{name}가 문서와 ble.js에서 다름")
     csv = re.search(r"```csv\n(.+)\n```", rules)
     header = re.search(r'F\("(ms,[^"]+)"\)', sketch)
     if not csv or not header or csv.group(1) != header.group(1):

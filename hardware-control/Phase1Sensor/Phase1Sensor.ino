@@ -1,5 +1,6 @@
 #include <Wire.h>
 #include <math.h>
+#include "BleLink.h"
 
 const uint8_t MPU = 0x68;
 // ESP32-WROOM-32 핀. 배선은 docs/rules.md 6절
@@ -21,6 +22,8 @@ float fx = 0, fy = 0, fz = 1;
 unsigned long lastSample, lastPrint = 0, alertStart = 0;
 bool alert = false;
 int readFails = 0;
+uint8_t sendFlags = 0;   // 직전 전송 이후 발생한 충격·저중력
+float sendAccel = 1.0f;  // 직전 전송 이후 1g에서 가장 많이 벗어난 합성 가속도
 uint8_t i2cError = 0; // 마지막 Wire.endTransmission() 결과
 
 bool writeReg(uint8_t reg, uint8_t val) {
@@ -80,6 +83,20 @@ bool initMPU() {
          writeReg(0x1C, 0x10);   // 가속도 ±8g
 }
 
+// 센서를 기다리는 동안에도 BLE 연결을 유지하고 오류를 알린다.
+void waitWithError(unsigned long ms) {
+  unsigned long start = millis();
+  while (millis() - start < ms) {
+    bleTick();
+    unsigned long now = millis();
+    if (now - lastPrint >= PRINT_MS) {
+      lastPrint = now;
+      bleSend(FLAG_SENSOR_ERROR, 0, 0, 0);
+    }
+    delay(5);
+  }
+}
+
 // 센서가 응답할 때까지 다시 시도한다. 나중에 센서를 연결해도 이어서 동작한다.
 void connectMPU() {
   startI2C();
@@ -87,8 +104,8 @@ void connectMPU() {
     Serial.print(F("MPU6050 init error (I2C code "));
     Serial.print(i2cError);
     Serial.println(F("), retrying"));
-    digitalWrite(LED, HIGH); delay(RETRY_MS / 2);
-    digitalWrite(LED, LOW); delay(RETRY_MS / 2);
+    digitalWrite(LED, HIGH); waitWithError(RETRY_MS / 2);
+    digitalWrite(LED, LOW); waitWithError(RETRY_MS / 2);
     startI2C();
   }
   delay(200);
@@ -123,6 +140,7 @@ bool calibrate() {
 void setup() {
   Serial.begin(115200);
   pinMode(LED, OUTPUT);
+  bleBegin();
   delay(100); // 센서 전원이 안정될 시간
   do { connectMPU(); } while (!calibrate() || !startAttitude());
   Serial.println(F("ms,ax_g,ay_g,az_g,gx_dps,gy_dps,gz_dps,A_g,roll,pitch,targetRoll,targetPitch,impact,lowG"));
@@ -130,6 +148,7 @@ void setup() {
 }
 
 void loop() {
+  bleTick();
   unsigned long nowUs = micros();
   if (nowUs - lastSample < SAMPLE_US) return;
   float dt = (nowUs - lastSample) / 1000000.0f;
@@ -142,6 +161,8 @@ void loop() {
       do { connectMPU(); } while (!startAttitude());
       readFails = 0;
       alert = false;
+      sendFlags = 0;
+      sendAccel = 1.0f;
       lastSample = micros();
     }
     return;
@@ -165,6 +186,9 @@ void loop() {
   bool impact = A >= IMPACT_LIMIT;
   bool lowG = A <= LOW_G_LIMIT;
   if (impact || lowG) { alert = true; alertStart = now; }
+  if (impact) sendFlags |= FLAG_IMPACT;
+  if (lowG) sendFlags |= FLAG_LOW_G;
+  if (fabs(A - 1.0f) >= fabs(sendAccel - 1.0f)) sendAccel = A;
   if (alert && now - alertStart >= ALERT_MS) alert = false;
   if (alert) digitalWrite(LED, (now / 100) % 2);
   else if (fabs(roll) >= TILT_LIMIT || fabs(pitch) >= TILT_LIMIT)
@@ -173,6 +197,9 @@ void loop() {
 
   if (now - lastPrint >= PRINT_MS) {
     lastPrint = now;
+    bleSend(sendFlags, roll, pitch, sendAccel);
+    sendFlags = 0;
+    sendAccel = A;
     Serial.print(now); Serial.print(',');
     Serial.print(ax,3); Serial.print(','); Serial.print(ay,3); Serial.print(',');
     Serial.print(az,3); Serial.print(','); Serial.print(gx,2); Serial.print(',');

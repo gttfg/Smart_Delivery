@@ -868,10 +868,20 @@ svg {
   font-size: 16px;
 }
 
+.sensor-item strong,
+.sensor-item div span {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .sensor-item small {
   color: #8a7a76;
   font-size: 12px;
   font-weight: 600;
+}
+
+.sensor-item small.is-warn {
+  color: var(--green);
 }
 
 .history-card {
