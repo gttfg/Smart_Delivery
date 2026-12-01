@@ -132,7 +132,7 @@ Smart Delivery Box는 배달 중 급정거·급커브·충격으로 음식물이
 
 ### Dashboard and Board Configuration
 
-센서 프로토타입은 Arduino Uno를 기준으로 시작했지만 ESP32-WROOM-32로 바꾸었습니다. 대시보드는 PC 웹에서 BLE로 연결하고 USB 시리얼은 실험 기록용으로 유지하기로 했습니다. BLE 연동은 아직 구현하지 않았으며, 대시보드 시안의 통신 방식 표기(Wi-Fi)는 연동할 때 바꿀 예정입니다.
+센서 프로토타입은 Arduino Uno를 기준으로 시작했지만 ESP32-WROOM-32로 바꾸었습니다. 대시보드는 PC 웹에서 BLE로 연결하고 USB 시리얼은 실험 기록용으로 유지하기로 했습니다. BLE 연동은 아직 구현하지 않았으며, 대시보드의 통신 방식 표기(BLE)는 예정된 방식입니다.
 
 ---
 
