@@ -52,7 +52,7 @@
         </div>
       </aside>
 
-      <main class="main">
+      <main class="main history-main">
         <header class="topbar">
           <div>
             <p class="eyebrow">SMART DELIVERY BOX</p>
@@ -72,15 +72,7 @@
           </div>
         </header>
 
-        <section class="history-card" aria-labelledby="history-title">
-          <div class="history-head">
-            <div>
-              <span class="section-kicker">DRIVE ANALYSIS</span>
-              <h2 id="history-title">운행 타임라인</h2>
-            </div>
-            <span class="preview-badge" id="drive-badge">화면 예시</span>
-          </div>
-
+        <section class="trip" aria-label="운행 선택">
           <div class="trip-overview">
             <div>
               <span id="trip-label">최근 운행</span>
@@ -91,6 +83,7 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
               </button>
             </div>
+            <span class="preview-badge" id="drive-badge">화면 예시</span>
             <div class="drive-score">
               <span>안전 점수</span>
               <strong><b id="trip-score"></b><small id="trip-score-unit">점</small></strong>
@@ -111,63 +104,75 @@
               <tbody id="drive-list-body"></tbody>
             </table>
           </div>
-
-          <div class="timeline-panel">
-            <div class="timeline-legend" aria-label="이벤트 범례">
-              <span><i class="event-dot collision"></i>충돌</span>
-              <span><i class="event-dot brake"></i>급정거</span>
-              <span><i class="event-dot curve"></i>급커브</span>
-            </div>
-
-            <div class="timeline" id="timeline" role="img">
-              <div class="timeline-track" id="timeline-track"></div>
-              <div class="timeline-ticks" id="timeline-ticks" aria-hidden="true"></div>
-            </div>
-            <p class="timeline-note" id="timeline-note" hidden></p>
-          </div>
-
-          <div class="analysis-grid">
-            <article class="event-summary collision-summary">
-              <span class="summary-icon">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-2 7H5l5 3-2 9 6-7h5l-4-3 3-6-5 3V2Z" /></svg>
-              </span>
-              <div><span>충돌 감지</span><strong id="collision-count"></strong><small id="collision-when"></small></div>
-            </article>
-            <article class="event-summary brake-summary">
-              <span class="summary-icon">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16M7 13h10M9 9h6M12 4v5" /></svg>
-              </span>
-              <div><span>급정거</span><strong id="brake-count"></strong><small id="brake-when"></small></div>
-            </article>
-            <article class="event-summary curve-summary">
-              <span class="summary-icon">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-6 2-10 8-10h6M15 5l4 4-4 4" /></svg>
-              </span>
-              <div><span>급커브</span><strong id="curve-count"></strong><small id="curve-when"></small></div>
-            </article>
-          </div>
-
-          <div class="caution-advice" id="caution" hidden>
-            <span class="advice-icon">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.8 19h18.4L12 3Z" /><path d="M12 9v4M12 16.5v.5" /></svg>
-            </span>
-            <div>
-              <span>주의 운전 구간</span>
-              <strong id="caution-title"></strong>
-              <p id="caution-text"></p>
-            </div>
-          </div>
         </section>
 
-        <section class="history-card tilt-card" aria-labelledby="tilt-title">
-          <div class="history-head">
-            <div>
-              <span class="section-kicker">TILT ANALYSIS</span>
-              <h2 id="tilt-title">기울기 변화</h2>
+        <section class="slider" id="history-slider" aria-label="운행 분석">
+          <div class="slider-bar">
+            <div class="slider-tabs" role="tablist" aria-label="분석 종류">
+              <button class="slider-tab" id="tab-timeline" type="button" role="tab" aria-controls="slide-timeline">운행 타임라인</button>
+              <button class="slider-tab" id="tab-tilt" type="button" role="tab" aria-controls="slide-tilt">기울기 변화</button>
             </div>
-            <span class="preview-badge" id="tilt-badge">화면 예시</span>
+            <button class="slider-arrow" id="slider-prev" type="button" aria-label="이전 박스"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg></button>
+            <button class="slider-arrow" id="slider-next" type="button" aria-label="다음 박스"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></button>
           </div>
-          <div id="tilt-chart"></div>
+          <div class="slider-view">
+            <div class="slider-track">
+              <div class="slide" id="slide-timeline" role="tabpanel" aria-labelledby="tab-timeline">
+                <div class="history-card">
+                  <div class="timeline-panel">
+                    <div class="timeline-legend" aria-label="이벤트 범례">
+                      <span><i class="event-dot collision"></i>충돌</span>
+                      <span><i class="event-dot brake"></i>급정거</span>
+                      <span><i class="event-dot curve"></i>급커브</span>
+                    </div>
+
+                    <div class="timeline" id="timeline" role="img">
+                      <div class="timeline-track" id="timeline-track"></div>
+                      <div class="timeline-ticks" id="timeline-ticks" aria-hidden="true"></div>
+                    </div>
+                    <p class="timeline-note" id="timeline-note" hidden></p>
+                  </div>
+
+                  <div class="analysis-grid">
+                    <article class="event-summary collision-summary">
+                      <span class="summary-icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-2 7H5l5 3-2 9 6-7h5l-4-3 3-6-5 3V2Z" /></svg>
+                      </span>
+                      <div><span>충돌 감지</span><strong id="collision-count"></strong><small id="collision-when"></small></div>
+                    </article>
+                    <article class="event-summary brake-summary">
+                      <span class="summary-icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16M7 13h10M9 9h6M12 4v5" /></svg>
+                      </span>
+                      <div><span>급정거</span><strong id="brake-count"></strong><small id="brake-when"></small></div>
+                    </article>
+                    <article class="event-summary curve-summary">
+                      <span class="summary-icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-6 2-10 8-10h6M15 5l4 4-4 4" /></svg>
+                      </span>
+                      <div><span>급커브</span><strong id="curve-count"></strong><small id="curve-when"></small></div>
+                    </article>
+                  </div>
+
+                  <div class="caution-advice" id="caution" hidden>
+                    <span class="advice-icon">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.8 19h18.4L12 3Z" /><path d="M12 9v4M12 16.5v.5" /></svg>
+                    </span>
+                    <div>
+                      <span>주의 운전 구간</span>
+                      <strong id="caution-title"></strong>
+                      <p id="caution-text"></p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="slide" id="slide-tilt" role="tabpanel" aria-labelledby="tab-tilt">
+                <div class="history-card tilt-card">
+                  <div id="tilt-chart"></div>
+                </div>
+              </div>
+            </div>
+          </div>
         </section>
       </main>
     </div>
@@ -186,5 +191,6 @@
     <script src="tilt-chart.js"></script>
     <script src="drive-samples.js"></script>
     <script src="history.js"></script>
+    <script src="slider.js"></script>
   </body>
 </html>

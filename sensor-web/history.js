@@ -67,7 +67,7 @@
     const focusedId = body.contains(document.activeElement) ? document.activeElement.closest("tr").dataset.id : null;
     const savedCount = drives.filter((d) => !d.sample).length;
     $("drive-list-count").textContent =
-      `저장된 운행 ${savedCount}건 · 화면 예시 ${drives.length - savedCount}건 · 행을 누르면 아래 내용이 바뀝니다.`;
+      `저장된 운행 ${savedCount}건 · 화면 예시 ${drives.length - savedCount}건 · 행을 누르면 해당 운행으로 바뀝니다.`;
     body.replaceChildren();
     for (const drive of drives) {
       const row = add(body, "tr");
@@ -142,9 +142,7 @@
   }
 
   function renderDetail(drive, drives) {
-    const badge = drive.sample ? "화면 예시" : "저장된 운행";
-    $("drive-badge").textContent = badge;
-    $("tilt-badge").textContent = badge;
+    $("drive-badge").textContent = drive.sample ? "화면 예시" : "저장된 운행";
     $("trip-label").textContent = drives[0].id === drive.id ? "최근 운행" : "선택한 운행";
     $("trip-start").textContent = `${formatDate(drive.start)} · ${formatClock(drive.start)} 출발`;
     $("trip-length").textContent = `총 운행 시간 ${formatLength(drive.durationSec)}`;
@@ -184,17 +182,34 @@
     renderDetail(drive, drives);
   }
 
-  toggle.addEventListener("click", () => {
-    const open = panel.hidden;
+  function setOpen(open) {
     if (open) renderList(allDrives());
     panel.hidden = !open;
     toggle.setAttribute("aria-expanded", String(open));
     toggle.querySelector("span").textContent = open ? "이전 운행 닫기" : "이전 운행 보기";
+  }
+
+  // 목록은 아래 박스 위에 겹쳐 열리므로 고르거나 바깥을 누르면 닫는다.
+  function closeList() {
+    if (panel.hidden) return;
+    const hadFocus = panel.contains(document.activeElement);
+    setOpen(false);
+    if (hadFocus) toggle.focus();
+  }
+
+  toggle.addEventListener("click", () => setOpen(panel.hidden));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeList();
+  });
+  document.addEventListener("pointerdown", (event) => {
+    if (!event.target.closest(".trip")) closeList();
   });
 
   body.addEventListener("click", (event) => {
     const row = event.target.closest("tr");
-    if (row && row.dataset.id !== selectedId) select(row.dataset.id);
+    if (!row) return;
+    if (row.dataset.id !== selectedId) select(row.dataset.id);
+    closeList();
   });
 
   // 다른 탭에서 바뀐 운행 기록을 반영한다. 보고 있던 운행이 사라졌을 때만 화면을 바꾼다.

@@ -96,7 +96,7 @@
       const width = Math.floor(plot.clientWidth);
       if (width < 120) return;
       plot.querySelector("svg")?.remove();
-      const height = width < 480 ? 260 : 320;
+      const height = Math.max(150, Math.floor(plot.clientHeight)); // 높이는 styles.css의 .tilt-plot이 정한다.
       const m = { top: 34, right: 12, bottom: 28, left: 38 };
       const x = (t) => m.left + (t / durationSec) * (width - m.left - m.right);
       const y = (v) => m.top + ((yMax - v) / (2 * yMax)) * (height - m.top - m.bottom);
@@ -159,7 +159,7 @@
       const dots = SERIES.map(({ key }) => ({ key, el: svg("circle", { class: `dot ${key}`, r: 4 }, cursor) }));
       plot.prepend(root);
       placePeakLabels(peakLabels, m.left, width - m.right);
-      chart = { x, y, m, width, cursor, line, dots };
+      chart = { x, y, m, width, height: plot.clientHeight, cursor, line, dots };
       if (selected !== null) select(selected);
     }
 
@@ -252,7 +252,7 @@
     draw();
     new ResizeObserver(() => {
       requestAnimationFrame(() => {
-        if (!chart || Math.floor(plot.clientWidth) !== chart.width) draw();
+        if (!chart || Math.floor(plot.clientWidth) !== chart.width || plot.clientHeight !== chart.height) draw();
       });
     }).observe(plot);
   }
