@@ -2,7 +2,10 @@
 #include <math.h>
 
 const uint8_t MPU = 0x68;
-const int LED = LED_BUILTIN;
+// ESP32-WROOM-32 핀. 배선은 docs/rules.md 6절
+const int SDA_PIN = 21;
+const int SCL_PIN = 22;
+const int LED = 25; // 외장 LED
 const float TILT_LIMIT = 15.0f;
 const float IMPACT_LIMIT = 2.5f;
 const float LOW_G_LIMIT = 0.3f;
@@ -47,7 +50,7 @@ bool readMPU(float &ax, float &ay, float &az,
 void setup() {
   Serial.begin(115200);
   pinMode(LED, OUTPUT);
-  Wire.begin();
+  Wire.begin(SDA_PIN, SCL_PIN);
   Wire.setClock(400000);
   if (!writeReg(0x6B, 0x01) || // 절전 해제
       !writeReg(0x1A, 0x02) || // 저역통과 필터
