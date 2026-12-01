@@ -13,6 +13,7 @@ REQUIRED = [
     "docs/architecture.md", "docs/plan.md", "docs/decisions.md", SKETCH, BLE_LINK,
     "sensor-web/index.html", "sensor-web/history.html",
     "sensor-web/styles.css", "sensor-web/app.js", "sensor-web/ble.js",
+    "sensor-web/view.js", "sensor-web/recorder.js",
     "sensor-web/history.js", "sensor-web/slider.js",
     "sensor-web/drive-samples.js", "sensor-web/tilt-chart.js",
 ]
@@ -69,10 +70,15 @@ def check_contract():
     size = re.search(r"sizeof\(BlePacket\) == (\d+)", link)
     if not size or f"PACKET_BYTES = {size.group(1)};" not in ble:
         errors.append("BLE 묶음 크기가 스케치와 대시보드에서 다름")
-    for name in ("TILT_LIMIT", "ALERT_MS"):
-        web = re.search(rf"{name} = ([\d.]+);", ble)
-        if not web or float(web.group(1)) != float(documented.get(name, "nan")):
-            errors.append(f"{name}가 문서와 ble.js에서 다름")
+    recorder = read("sensor-web/recorder.js")
+    for file, text in (("ble.js", ble), ("recorder.js", recorder)):
+        for name in ("TILT_LIMIT", "ALERT_MS"):
+            web = re.search(rf"{name} = ([\d.]+);", text)
+            if not web or float(web.group(1)) != float(documented.get(name, "nan")):
+                errors.append(f"{name}가 문서와 {file}에서 다름")
+    for name in ("FLAG_IMPACT", "FLAG_LOW_G", "FLAG_SENSOR_ERROR"):
+        if re.search(rf"{name} = \w+;", recorder).group() != re.search(rf"{name} = \w+;", ble).group():
+            errors.append(f"{name}가 ble.js와 recorder.js에서 다름")
     csv = re.search(r"```csv\n(.+)\n```", rules)
     header = re.search(r'F\("(ms,[^"]+)"\)', sketch)
     if not csv or not header or csv.group(1) != header.group(1):

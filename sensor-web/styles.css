@@ -1195,14 +1195,17 @@ svg {
   white-space: nowrap;
 }
 
+.impact-event i,
 .collision-event i {
   background: var(--green);
 }
 
+.lowg-event i,
 .brake-event i {
   background: var(--green-deep);
 }
 
+.tilt-event i,
 .curve-event i {
   background: var(--amber);
 }
@@ -1603,14 +1606,17 @@ svg {
   stroke-width: 2;
 }
 
+.tilt-plot .event-mark.impact,
 .tilt-plot .event-mark.collision {
   fill: var(--green);
 }
 
+.tilt-plot .event-mark.lowg,
 .tilt-plot .event-mark.brake {
   fill: var(--green-deep);
 }
 
+.tilt-plot .event-mark.tilt,
 .tilt-plot .event-mark.curve {
   fill: var(--amber);
 }
