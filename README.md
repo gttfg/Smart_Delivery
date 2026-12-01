@@ -132,7 +132,7 @@ Smart Delivery Box는 배달 중 급정거·급커브·충격으로 음식물이
 
 ### Dashboard and Board Configuration
 
-센서 프로토타입은 Arduino Uno를 기준으로 시작했지만 ESP32-WROOM-32로 바꾸었습니다. 대시보드는 PC 웹에서 BLE로 연결하고 USB 시리얼은 실험 기록용으로 유지하기로 했습니다. BLE 연동은 아직 구현하지 않았으며, 대시보드의 통신 방식 표기(BLE)는 예정된 방식입니다.
+센서 프로토타입은 Arduino Uno를 기준으로 시작했지만 ESP32-WROOM-32로 바꾸었습니다. 대시보드는 PC 웹에서 BLE로 연결하고 USB 시리얼은 실험 기록용으로 유지하기로 했습니다. 대시보드는 BLE 시험 스케치에 연결할 수 있으며, 센서 값 전송은 아직 구현하지 않았습니다.
 
 ---
 
@@ -150,7 +150,8 @@ Smart Delivery Box는 배달 중 급정거·급커브·충격으로 음식물이
 - 1차 센서 프로토타입 배선과 실험 절차
 - Arduino 센서 처리·충격 감지·목표각 출력 코드 초안
 - 4개 모듈 기반 전체 시스템 구조 설계
-- ESP32와 PC 사이 BLE 양방향 통신 확인용 [시험 코드](./hardware-control/BleTest/BleTest.ino) (센서·대시보드 연동 아님)
+- ESP32와 PC 사이 BLE 양방향 통신 확인용 [시험 코드](./hardware-control/BleTest/BleTest.ino) (센서 연동 아님)
+- 대시보드의 ESP32 BLE 연결·끊김·재연결 (실제 보드 연결은 확인 전, 센서 값 수신 아님)
 
 ### 추가 개발과 검증이 필요한 내용
 

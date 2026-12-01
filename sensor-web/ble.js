@@ -1,0 +1,194 @@
+// 대시보드와 ESP32의 BLE 연결. 연결, 수신 확인, 끊김, 재연결까지만 다룬다.
+// 센서 값의 전송 형식은 정하지 않았으므로 메시지 내용을 해석하지 않는다 (Q-08).
+(() => {
+  "use strict";
+
+  // 시험 스케치 hardware-control/BleTest/BleTest.ino와 같아야 한다.
+  const SERVICE_UUID = "7a2e0001-5c1d-4b8e-9f3a-2d6c8b1e4f70";
+  const TX_UUID = "7a2e0002-5c1d-4b8e-9f3a-2d6c8b1e4f70";
+
+  const CONNECT_TIMEOUT_MS = 15000;
+  const STALE_MS = 5000; // 이 시간 동안 수신이 없으면 응답 없음으로 표시
+  const RETRY_DELAYS_MS = [1000, 2000, 4000, 8000];
+
+  const $ = (id) => document.getElementById(id);
+  const button = $("ble-button");
+  if (!button) return;
+
+  // phase: idle(연결 안 됨) | connecting | connected | retrying
+  let phase = "idle";
+  let device = null;
+  let tx = null;
+  let lastMessageAt = null;
+  let linkedAt = 0;
+  let message = "";
+  let attempt = 0; // 취소되거나 오래된 연결 시도의 결과를 버리기 위한 번호
+
+  const VIEWS = {
+    idle: { label: "연결 안 됨", button: "ESP32 연결" },
+    connecting: { label: "연결 중", button: "취소" },
+    retrying: { label: "재연결 중", button: "취소" },
+    connected: { label: "연결됨", button: "연결 끊기" },
+  };
+
+  function setText(el, text) {
+    if (el.textContent !== text) el.textContent = text;
+  }
+
+  function render() {
+    const stale = phase === "connected" && Date.now() - Math.max(linkedAt, lastMessageAt ?? 0) > STALE_MS;
+    const label = stale ? "응답 없음" : VIEWS[phase].label;
+    const view = stale ? "stale" : phase;
+    for (const el of [$("ble-status"), $("ble-foot")]) setText(el, label);
+    $("ble-status-item").dataset.state = view;
+    $("ble-foot-dot").dataset.state = view;
+    button.dataset.state = view;
+    setText(button, VIEWS[phase].button);
+    setText($("ble-live"), phase === "connected" ? "센서 데이터 없음" : "대기");
+    setText(
+      $("ble-sync"),
+      lastMessageAt === null ? "기록 없음" : new Date(lastMessageAt).toTimeString().slice(0, 8)
+    );
+    setText($("ble-message"), stale ? "연결되어 있지만 장치에서 오는 데이터가 없습니다." : message);
+  }
+
+  function setPhase(next, text = "") {
+    phase = next;
+    message = text;
+    render();
+  }
+
+  function onMessage() {
+    lastMessageAt = Date.now();
+    render();
+  }
+
+  function detach() {
+    if (tx) tx.removeEventListener("characteristicvaluechanged", onMessage);
+    tx = null;
+  }
+
+  function withTimeout(promise) {
+    let timer;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new DOMException("timeout", "TimeoutError")), CONNECT_TIMEOUT_MS);
+    });
+    return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+  }
+
+  async function open(target) {
+    const server = await target.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE_UUID);
+    const characteristic = await service.getCharacteristic(TX_UUID);
+    await characteristic.startNotifications();
+    return characteristic;
+  }
+
+  function closeGatt(target) {
+    // 연결이 진행 중일 때 호출해도 시도를 멈춘다.
+    target?.gatt.disconnect();
+  }
+
+  // 연결에 성공하면 true. 그사이 취소되었으면 결과를 버린다.
+  async function link(target, id) {
+    try {
+      const characteristic = await withTimeout(open(target));
+      if (id !== attempt) {
+        if (phase === "idle") closeGatt(target);
+        return false;
+      }
+      if (!target.gatt.connected) throw new DOMException("disconnected", "NetworkError");
+      detach();
+      tx = characteristic;
+      tx.addEventListener("characteristicvaluechanged", onMessage);
+      linkedAt = Date.now();
+      setPhase("connected", `${target.name || "ESP32"}에 연결했습니다. 다른 화면으로 이동하면 끊깁니다.`);
+      return true;
+    } catch (error) {
+      if (id === attempt) closeGatt(target);
+      throw error;
+    }
+  }
+
+  function describe(error) {
+    switch (error.name) {
+      case "NotFoundError":
+        return "장치를 선택하지 않았거나 찾지 못했습니다. ESP32 전원을 확인하세요.";
+      case "TimeoutError":
+        return "연결 시간이 초과되었습니다. 장치와 가까운 곳에서 다시 시도하세요.";
+      case "SecurityError":
+      case "NotAllowedError":
+        return "브라우저가 블루투스 사용을 허용하지 않았습니다.";
+      default:
+        return "연결하지 못했습니다. ESP32 전원과 다른 연결을 확인하세요.";
+    }
+  }
+
+  async function connect() {
+    const id = ++attempt;
+    setPhase("connecting", "장치 선택 창에서 ESP32를 고르세요.");
+    try {
+      const chosen = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE_UUID] }] });
+      if (id !== attempt) return;
+      if (device !== chosen) {
+        device?.removeEventListener("gattserverdisconnected", onDisconnected);
+        device = chosen;
+        device.addEventListener("gattserverdisconnected", onDisconnected);
+      }
+      setPhase("connecting", "ESP32에 연결하고 있습니다.");
+      await link(device, id);
+    } catch (error) {
+      if (id === attempt) setPhase("idle", describe(error));
+    }
+  }
+
+  async function reconnect() {
+    const id = ++attempt;
+    for (const [i, delay] of RETRY_DELAYS_MS.entries()) {
+      setPhase("retrying", `연결이 끊겨 다시 연결하고 있습니다. (${i + 1}/${RETRY_DELAYS_MS.length})`);
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      if (id !== attempt) return;
+      try {
+        await link(device, id);
+        return;
+      } catch {
+        if (id !== attempt) return;
+      }
+    }
+    setPhase("idle", "다시 연결하지 못했습니다. ESP32 전원을 확인하고 연결을 눌러 주세요.");
+  }
+
+  function onDisconnected() {
+    detach();
+    // 연결된 상태에서 예기치 않게 끊긴 경우에만 다시 연결한다.
+    if (phase === "connected") reconnect();
+  }
+
+  function stop(text) {
+    attempt += 1;
+    detach();
+    setPhase("idle", text);
+    closeGatt(device);
+  }
+
+  button.addEventListener("click", () => {
+    if (phase === "idle") connect();
+    else stop(phase === "connected" ? "연결을 끊었습니다." : "연결을 취소했습니다.");
+  });
+
+  window.addEventListener("pagehide", () => {
+    if (phase !== "idle") stop("");
+  });
+
+  if (!navigator.bluetooth) {
+    button.disabled = true;
+    message = "이 브라우저나 주소에서는 BLE를 쓸 수 없습니다. PC Chrome이나 Edge에서 127.0.0.1로 여세요.";
+  } else {
+    navigator.bluetooth.getAvailability?.().then((available) => {
+      if (!available && phase === "idle") setPhase("idle", "PC의 블루투스를 켜 주세요.");
+    }, () => {});
+  }
+
+  render();
+  setInterval(render, 1000);
+})();
