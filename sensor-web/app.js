@@ -125,6 +125,17 @@
     return state.drives.map((drive) => ({ ...drive }));
   };
 
+  // history.js에서 사용한다. 센서 값을 먼저 지우고, 지우지 못하면 목록도 그대로 둔다.
+  // 브라우저에 반영했으면 true, 현재 탭에서만 지웠으면 false
+  window.deleteSavedDrive = async (start) => {
+    await window.recorder.remove(start);
+    load();
+    state.drives = state.drives.filter((drive) => drive.start !== start);
+    save();
+    render();
+    return storageOk;
+  };
+
   els.start.addEventListener("click", () => {
     if (pressing) return;
     playPress(els.start, els.stop);

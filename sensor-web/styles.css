@@ -1481,6 +1481,78 @@ svg {
   text-align: left;
 }
 
+.drive-list .drive-list-status {
+  margin: 0 0 6px;
+  color: var(--green-deep);
+  font-weight: 700;
+}
+
+.drive-list-status:empty {
+  display: none;
+}
+
+.drive-list tbody tr.is-confirming,
+.drive-list .drive-action-cell:empty {
+  cursor: default;
+}
+
+.drive-list .drive-action-cell {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.drive-list .drive-action-cell,
+.drive-list .drive-confirm {
+  padding-block: 5px;
+}
+
+.drive-confirm div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 8px;
+}
+
+.drive-action {
+  min-height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: #5e4e4a;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 0 11px;
+  white-space: nowrap;
+}
+
+.drive-action:hover {
+  border-color: rgba(207, 48, 44, 0.35);
+  color: var(--green-deep);
+}
+
+.drive-action.is-delete {
+  border-color: var(--red);
+  background: var(--red);
+  color: #fff;
+}
+
+.drive-action:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .drive-tag {
   display: inline-block;
   margin-right: 4px;
@@ -2089,6 +2161,10 @@ svg {
 }
 
 @media (max-width: 760px) {
+  .drive-action {
+    min-height: 38px;
+  }
+
   body {
     padding-bottom: 76px;
   }
@@ -2255,7 +2331,11 @@ svg {
 
   .drive-list th,
   .drive-list td {
-    padding-inline: 5px;
+    padding-inline: 4px;
+  }
+
+  .drive-action {
+    padding-inline: 7px;
   }
 
   .drive-score {
