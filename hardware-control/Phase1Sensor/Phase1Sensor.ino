@@ -7,6 +7,8 @@ const uint8_t MPU = 0x68;
 const int SDA_PIN = 21;
 const int SCL_PIN = 22;
 const int LED = 25; // 외장 LED
+// 위에서 볼 때 박스 앞쪽(X)에서 반시계 방향으로 센서 X축이 돌아간 각도. 0, 90, 180, 270
+const int MOUNT_DEG = 90;
 const int RETRY_MS = 500;       // 초기화 재시도 간격
 const int READ_FAIL_MAX = 50;   // 연속 읽기 실패가 이만큼이면 센서를 다시 초기화
 const float TILT_LIMIT = 15.0f;
@@ -39,6 +41,14 @@ int16_t readWord() {
   return (int16_t)((hi << 8) | lo);
 }
 
+// 센서 축의 값을 박스 축(X 앞, Y 왼쪽, Z 위)으로 바꾼다. 센서의 위쪽은 Z여야 한다.
+void toBoxAxes(float &x, float &y) {
+  float sx = x, sy = y;
+  if (MOUNT_DEG == 90) { x = -sy; y = sx; }
+  else if (MOUNT_DEG == 180) { x = -sx; y = -sy; }
+  else if (MOUNT_DEG == 270) { x = sy; y = -sx; }
+}
+
 bool readMPU(float &ax, float &ay, float &az,
              float &gx, float &gy, float &gz) {
   Wire.beginTransmission(MPU);
@@ -52,6 +62,8 @@ bool readMPU(float &ax, float &ay, float &az,
   gx = readWord() / 65.5f;
   gy = readWord() / 65.5f;
   gz = readWord() / 65.5f;
+  toBoxAxes(ax, ay);
+  toBoxAxes(gx, gy);
   return true;
 }
 
