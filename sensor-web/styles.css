@@ -222,7 +222,11 @@ svg {
 .topbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
+}
+
+.topbar > div:first-child {
+  margin-right: auto;
 }
 
 .eyebrow,
@@ -285,21 +289,18 @@ svg {
 }
 
 .status-row {
-  display: grid;
-  margin: 34px 0 22px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  overflow: hidden;
+  display: flex;
+  min-height: 44px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border-radius: 13px;
   background: #fff;
 }
 
 .status-item {
   display: flex;
-  min-height: 82px;
   align-items: center;
-  gap: 13px;
-  padding: 17px 24px;
+  gap: 8px;
+  padding: 0 13px;
 }
 
 .status-item + .status-item {
@@ -307,23 +308,15 @@ svg {
 }
 
 .status-icon {
-  display: grid;
-  width: 39px;
-  height: 39px;
-  flex: 0 0 39px;
-  place-items: center;
-  border-radius: 12px;
-  background: rgba(207, 48, 44, 0.08);
   color: var(--green);
 }
 
 .status-item.warning .status-icon {
-  background: rgba(248, 194, 61, 0.22);
   color: #966000;
 }
 
 .status-icon svg {
-  width: 20px;
+  width: 18px;
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
@@ -334,21 +327,27 @@ svg {
 .status-item > div {
   display: flex;
   flex-direction: column;
+  line-height: 1.25;
+  white-space: nowrap;
 }
 
 .status-item span:not(.status-icon) {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .status-item strong {
-  margin-top: 3px;
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 700;
+}
+
+.dashboard-main {
+  padding-bottom: 28px;
 }
 
 .dashboard-grid {
   display: grid;
+  margin-top: 24px;
   grid-template-columns: minmax(0, 1.65fr) minmax(300px, 0.75fr);
   gap: 22px;
 }
@@ -847,6 +846,126 @@ svg {
   padding: 0 12px;
 }
 
+.trip {
+  position: relative;
+  z-index: 3;
+  margin-top: 24px;
+}
+
+.trip-overview .preview-badge {
+  color: var(--green);
+}
+
+.slider.history-card {
+  position: relative;
+  margin-top: 16px;
+  padding: 18px 66px 22px;
+}
+
+.slider-bar {
+  display: flex;
+}
+
+.slider-tabs {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #fff;
+  padding: 4px;
+}
+
+.slider-tab {
+  min-height: 34px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 0 16px;
+}
+
+.slider-tab[aria-selected="true"] {
+  background: var(--amber);
+  color: #8f211e;
+}
+
+.slider-arrow {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  display: grid;
+  width: 42px;
+  height: 64px;
+  transform: translateY(-50%);
+  cursor: pointer;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #fff;
+  color: var(--green);
+  padding: 0;
+}
+
+.slider-arrow.is-prev {
+  left: 12px;
+}
+
+.slider-arrow.is-next {
+  right: 12px;
+}
+
+.slider-arrow:not(:disabled):hover {
+  border-color: rgba(207, 48, 44, 0.35);
+  background: #fff4ee;
+}
+
+.slider-arrow:disabled {
+  cursor: default;
+  color: #cbbfba;
+}
+
+.slider-arrow svg {
+  width: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.slider-view {
+  margin-top: 14px;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.slider-track {
+  display: flex;
+  align-items: flex-start;
+  transition: transform 320ms ease;
+}
+
+.slider.is-dragging .slider-track {
+  transition: none;
+}
+
+.slider.is-dragging .slider-view,
+.slider.is-dragging .tilt-plot {
+  cursor: grabbing;
+}
+
+.slide {
+  min-width: 0;
+  flex: 0 0 100%;
+}
+
+.slide .timeline-panel,
+.slide .tilt-legend {
+  margin-top: 0;
+}
+
 .trip-overview {
   position: relative;
   display: flex;
@@ -856,7 +975,7 @@ svg {
   gap: 24px;
   border: 1px solid rgba(79, 43, 35, 0.09);
   border-radius: 17px;
-  background: #fffaf6;
+  background: var(--surface);
   padding: 19px 22px;
 }
 
@@ -1330,7 +1449,6 @@ svg {
 .tilt-card {
   --series-roll: #257de0;
   --series-pitch: #008a17;
-  margin-top: 22px;
 }
 
 .tilt-legend {
@@ -1370,6 +1488,7 @@ svg {
 
 .tilt-plot {
   position: relative;
+  height: 320px;
   margin-top: 12px;
   border-radius: 12px;
   cursor: crosshair;
@@ -1545,6 +1664,331 @@ svg {
   display: none;
 }
 
+/* 상단 상태가 좁은 창에서도 날짜와 겹치지 않게 한다. */
+@media (max-width: 1240px) {
+  .status-icon {
+    display: none;
+  }
+
+  .status-item {
+    padding-inline: 11px;
+  }
+}
+
+/* 높이가 낮은 PC 창에서도 대시보드를 스크롤 없이 보이게 한다. */
+@media (min-width: 1081px) and (max-height: 820px) {
+  .dashboard-main {
+    padding-top: 22px;
+    padding-bottom: 18px;
+  }
+
+  .dashboard-grid {
+    margin-top: 16px;
+    gap: 16px;
+  }
+
+  .dashboard-main .side-panel {
+    gap: 16px;
+  }
+
+  .dashboard-main .drive-card {
+    padding-block: 22px 24px;
+  }
+
+  .dashboard-main .drive-visual {
+    flex-basis: 120px;
+  }
+
+  .dashboard-main .drive-actions {
+    margin-top: 20px;
+  }
+
+  .dashboard-main .panel-card {
+    padding: 18px 22px;
+  }
+
+  .dashboard-main .device-illustration {
+    height: 146px;
+  }
+
+  .dashboard-main .device-meta div {
+    padding: 9px 0;
+  }
+}
+
+@media (min-width: 1081px) and (max-height: 720px) {
+  .dashboard-main {
+    padding-top: 14px;
+    padding-bottom: 12px;
+  }
+
+  .dashboard-grid {
+    margin-top: 12px;
+    gap: 12px;
+  }
+
+  .dashboard-main .side-panel {
+    gap: 12px;
+  }
+
+  .dashboard-main .drive-card {
+    padding-block: 16px 18px;
+  }
+
+  .dashboard-main .drive-visual {
+    flex-basis: 90px;
+  }
+
+  .dashboard-main .timer-block strong {
+    font-size: 40px;
+  }
+
+  .dashboard-main .drive-actions {
+    margin-top: 14px;
+  }
+
+  .dashboard-main .button {
+    min-height: 50px;
+  }
+
+  .dashboard-main .panel-card {
+    padding: 14px 20px;
+  }
+
+  .dashboard-main .device-illustration {
+    height: 84px;
+  }
+
+  .dashboard-main .signal-ring,
+  .dashboard-main .chip::before,
+  .dashboard-main .chip::after {
+    display: none;
+  }
+
+  .dashboard-main .device-meta div {
+    padding: 6px 0;
+  }
+
+  .dashboard-main .sensor-list {
+    margin-top: 14px;
+  }
+
+  .dashboard-main .sensor-item + .sensor-item {
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+}
+
+/* 운행 기록: PC에서는 창 높이에 맞춰 박스를 늘리고 줄인다. */
+@media (min-width: 1081px) {
+  .history-main {
+    display: flex;
+    height: 100vh;
+    flex-direction: column;
+    padding-bottom: 28px;
+  }
+
+  .trip {
+    margin-top: 20px;
+  }
+
+  .trip-overview {
+    margin-top: 0;
+    padding: 13px 22px;
+  }
+
+  .trip-overview > div:first-child {
+    margin-right: auto;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 14px;
+  }
+
+  .trip-overview strong,
+  .trip-overview p,
+  .drive-list-toggle {
+    margin-top: 0;
+  }
+
+  .drive-list-toggle {
+    align-self: center;
+  }
+
+  .trip-overview .drive-score {
+    min-width: 0;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .drive-list {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    max-height: min(340px, calc(100vh - 230px));
+    margin-top: 6px;
+    background: var(--surface);
+    box-shadow: 0 14px 34px rgba(79, 43, 35, 0.16);
+  }
+
+  .slider {
+    display: flex;
+    max-height: 660px;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .slider-view {
+    min-height: 0;
+    flex: 1;
+  }
+
+  .slider-track {
+    height: 100%;
+    align-items: stretch;
+  }
+
+  .slide-body {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .slide .timeline-panel {
+    display: flex;
+    min-height: 150px;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+
+  .slide .timeline {
+    margin-block: auto;
+    padding-top: 30px;
+  }
+
+  #tilt-chart {
+    display: flex;
+    min-height: 100%;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+
+  #tilt-chart .tilt-plot {
+    height: auto;
+    min-height: 200px;
+    flex: 1 0 0;
+  }
+}
+
+@media (min-width: 1081px) and (max-height: 820px) {
+  .history-main {
+    padding-top: 22px;
+    padding-bottom: 18px;
+  }
+
+  .trip {
+    margin-top: 14px;
+  }
+
+  .slider.history-card {
+    margin-top: 12px;
+    padding-block: 14px 16px;
+  }
+
+  .slider-view {
+    margin-top: 10px;
+  }
+
+  .slide .timeline-panel {
+    padding: 16px 20px 12px;
+  }
+
+  .slide .analysis-grid,
+  .slide .caution-advice {
+    margin-top: 12px;
+  }
+
+  .slide .event-summary,
+  .slide .caution-advice {
+    padding: 11px 15px;
+  }
+}
+
+@media (min-width: 1081px) and (max-height: 720px) {
+  .history-main {
+    padding-top: 14px;
+    padding-bottom: 12px;
+  }
+
+  .trip {
+    margin-top: 10px;
+  }
+
+  .trip-overview {
+    padding-block: 7px;
+  }
+
+  .slider.history-card {
+    margin-top: 8px;
+    padding-block: 10px 12px;
+  }
+
+  .slider-tab {
+    min-height: 30px;
+  }
+
+  .slider-view {
+    margin-top: 8px;
+  }
+
+  .slide .timeline-panel {
+    min-height: 132px;
+    padding: 10px 16px 8px;
+  }
+
+  .slide .timeline {
+    padding-top: 20px;
+  }
+
+  .slide .timeline-ticks {
+    margin-top: 28px;
+  }
+
+  .slide .timeline-note {
+    margin-top: 4px;
+  }
+
+  .slide .analysis-grid,
+  .slide .caution-advice {
+    margin-top: 8px;
+  }
+
+  .slide .event-summary {
+    padding-block: 6px;
+  }
+
+  .slide .caution-advice {
+    align-items: center;
+    padding-block: 6px;
+  }
+
+  .slide .caution-advice p {
+    margin-top: 0;
+  }
+
+  #tilt-chart .tilt-plot {
+    margin-top: 6px;
+    min-height: 170px;
+  }
+
+  #tilt-chart .tilt-table {
+    margin-top: 6px;
+  }
+}
+
 @media (max-width: 1080px) {
   .sidebar {
     width: 210px;
@@ -1583,6 +2027,7 @@ svg {
   }
 
   .topbar {
+    flex-wrap: wrap;
     align-items: flex-start;
   }
 
@@ -1591,32 +2036,15 @@ svg {
   }
 
   .status-row {
-    margin-top: 25px;
-    grid-template-columns: repeat(3, minmax(96px, 1fr));
-    overflow-x: auto;
+    order: 1;
+    width: 100%;
+    margin-top: 6px;
   }
 
   .status-item {
-    min-height: 94px;
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 8px;
-    padding: 14px;
-  }
-
-  .status-icon {
-    width: 32px;
-    height: 32px;
-    flex-basis: 32px;
-    border-radius: 10px;
-  }
-
-  .status-icon svg {
-    width: 17px;
-  }
-
-  .status-item strong {
-    font-size: 14px;
+    flex: 1;
+    justify-content: center;
+    padding: 8px 6px;
   }
 
   .drive-card {
@@ -1644,8 +2072,21 @@ svg {
     padding: 23px 20px;
   }
 
-  .history-card {
-    padding: 24px 20px;
+  .slider.history-card {
+    padding: 16px 24px 20px;
+  }
+
+  .slider-arrow {
+    width: 20px;
+    border-radius: 8px;
+  }
+
+  .slider-arrow.is-prev {
+    left: 2px;
+  }
+
+  .slider-arrow.is-next {
+    right: 2px;
   }
 
   .analysis-grid {
@@ -1742,6 +2183,19 @@ svg {
 
   .drive-score {
     min-width: 76px;
+  }
+
+  .tilt-plot {
+    height: 260px;
+  }
+
+  .trip-overview {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .slider-tab {
+    padding-inline: 12px;
   }
 
   .timeline-legend {

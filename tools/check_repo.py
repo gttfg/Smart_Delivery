@@ -12,7 +12,8 @@ REQUIRED = [
     "docs/architecture.md", "docs/plan.md", "docs/decisions.md", SKETCH,
     "sensor-web/index.html", "sensor-web/history.html",
     "sensor-web/styles.css", "sensor-web/app.js",
-    "sensor-web/history.js", "sensor-web/drive-samples.js", "sensor-web/tilt-chart.js",
+    "sensor-web/history.js", "sensor-web/slider.js",
+    "sensor-web/drive-samples.js", "sensor-web/tilt-chart.js",
 ]
 
 
