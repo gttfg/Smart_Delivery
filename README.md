@@ -105,7 +105,7 @@ Smart Delivery Box는 배달 중 급정거·급커브·충격으로 음식물이
 ### 실행
 
 1. 저장소를 내려받습니다.
-2. `python -m http.server 8000 --bind 127.0.0.1 --directory sensor-web`
+2. `python tools/serve.py`
 3. 브라우저에서 `http://127.0.0.1:8000`을 엽니다.
 
 `sensor-web/index.html`을 브라우저에서 직접 열어도 됩니다.

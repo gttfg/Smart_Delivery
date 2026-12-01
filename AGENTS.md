@@ -22,7 +22,7 @@ Smart Delivery Box에서 작업하는 AI가 지킬 규칙이다. 사람용 소�
 python tools/check_repo.py
 
 # 대시보드 실행
-python -m http.server 8000 --bind 127.0.0.1 --directory sensor-web
+python tools/serve.py
 ```
 
 스케치는 Arduino IDE에서 `hardware-control/Phase1Sensor/Phase1Sensor.ino`를 열고 보드 `ESP32 Dev Module`로 컴파일한다. 자동 컴파일 검사, 린트, 펌웨어 단위 테스트는 없다.

@@ -100,14 +100,18 @@
     }, PRESS_MS);
   }
 
+  function activeText() {
+    const sensor = window.getSensorState();
+    if (sensor === "off") return "운행 시간을 기록하고 있습니다. 센서는 연결되지 않았습니다.";
+    if (sensor === "waiting") return "운행 시간을 기록하고 있습니다. 센서에 연결됐지만 값을 받지 못하고 있습니다.";
+    if (window.recorder.hasFailed()) return "운행 시간을 기록하고 있습니다. 센서 값은 저장하지 못하고 있습니다.";
+    return "운행 시간과 센서 값을 기록하고 있습니다.";
+  }
+
   function showActiveMessage() {
     setText(
       els.message,
-      (!window.isSensorLive?.()
-        ? "운행 시간을 기록하고 있습니다. 센서는 연결되지 않았습니다."
-        : window.recorder.hasFailed()
-          ? "운행 시간을 기록하고 있습니다. 센서 값은 저장하지 못하고 있습니다."
-          : "운행 시간과 센서 값을 기록하고 있습니다.") +
+      activeText() +
         (storageOk ? "" : " 브라우저에 저장하지 못해 새로고침하면 사라집니다.")
     );
   }
@@ -120,9 +124,6 @@
     load();
     return state.drives.map((drive) => ({ ...drive }));
   };
-
-  render();
-  setInterval(render, 250);
 
   els.start.addEventListener("click", () => {
     if (pressing) return;
@@ -167,5 +168,8 @@
   });
 
   load();
-  render();
+  document.addEventListener("DOMContentLoaded", () => {
+    render();
+    setInterval(render, 250);
+  });
 })();

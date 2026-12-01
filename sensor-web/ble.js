@@ -85,13 +85,12 @@
     setState($("accel-state"), !value ? empty : impact ? "충격 후보" : lowG ? "저중력 후보" : "정상", impact || lowG);
   }
 
-  // 지금 센서 값을 받고 있는지 app.js에 알려 준다.
-  window.isSensorLive = () =>
-    phase === "connected" &&
-    !badFormat &&
-    reading !== null &&
-    !reading.sensorError &&
-    Date.now() - lastMessageAt <= STALE_MS;
+  // 운행 중 안내에 쓴다. off: 연결 안 됨, waiting: 연결됐지만 값 없음, live: 값 수신 중
+  window.getSensorState = () => {
+    if (phase !== "connected") return "off";
+    const live = !badFormat && reading !== null && !reading.sensorError && Date.now() - lastMessageAt <= STALE_MS;
+    return live ? "live" : "waiting";
+  };
 
   function setState(el, text, warn) {
     setText(el, text);
