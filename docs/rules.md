@@ -155,8 +155,8 @@ ESP32 → PC 알림(notify) 한 개가 한 묶음이다 (D-06). 0.1초(`PRINT_MS
 | 상수 | 상태 | 값 | 의미 |
 | --- | --- | --- | --- |
 | `PITCH_PIN`, `ROLL_PIN` | 확인 | GPIO18, GPIO19 | 서보 신호. GPIO12에서는 움직이지 않았다 (2026-12-08) |
-| `PITCH_CENTER_US`, `ROLL_CENTER_US` | 예상 | 1500 | 받침대가 본체와 평행한 펄스 (us) |
-| `PITCH_DIR`, `ROLL_DIR` | 앞뒤 확인, 좌우 예상 | 1 | 명령 +가 받침대 자세 +이면 1, 반대면 -1 |
+| `PITCH_CENTER_US`, `ROLL_CENTER_US` | 확인 (2026-12-10) | 870, 1690 | 받침대가 수평인 펄스. 외곽 프레임을 잡고 눈으로 맞췄다 (us) |
+| `PITCH_DIR`, `ROLL_DIR` | 앞뒤 확인 (2026-12-10), 좌우 예상 | -1, 1 | 명령 +가 받침대 자세 +이면 1, 반대면 -1 |
 | `US_PER_DEG` | 예상 | 11.1 | 펄스 폭 대 각도 (us/deg) |
 | `PULSE_MIN_US`, `PULSE_MAX_US` | 결정 (2026-12-10) | 500, 2500 | 펄스 한계: MG996R 180도 전체. 가운데를 옮겨도 쓸 수 있게 넓혔고 각도 제한은 `SERVO_LIMIT_DEG`가 맡는다 (us) |
 | `SERVO_LIMIT_DEG` | 예상 | 20 | 가운데 기준 각도 한계 (deg) |

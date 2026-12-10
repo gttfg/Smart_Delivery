@@ -4,9 +4,10 @@ namespace {
 // 모두 예상값이다. 서보를 단 뒤 가운데, 방향, 기계적 한계를 확인하고 고친다.
 const int PITCH_PIN = 18;              // 2026-12-08 동작 확인
 const int ROLL_PIN = 19;               // 미확인
-const int PITCH_CENTER_US = 1500;      // 받침대가 본체와 평행한 펄스
-const int ROLL_CENTER_US = 1500;
-const int PITCH_DIR = 1;               // 명령 +가 받침대 Pitch +(앞쪽 내려감)이면 1, 반대면 -1. 2026-12-08 확인
+// 받침대가 수평인 펄스. 외곽 프레임을 잡고 눈으로 맞췄다 (2026-12-10). 혼을 다시 끼우면 다시 맞춘다
+const int PITCH_CENTER_US = 870;       // 안쪽 서보 D18
+const int ROLL_CENTER_US = 1690;       // 바깥 서보 D19
+const int PITCH_DIR = -1;              // 명령 +가 받침대 Pitch +(앞쪽 내려감)이면 1, 반대면 -1. 2026-12-10 확인 (펄스를 늘리면 받침대 Pitch가 줄어듦)
 const int ROLL_DIR = 1;                // 명령 +가 받침대 Roll +(오른쪽 내려감)이면 1, 반대면 -1. 미확인
 const float US_PER_DEG = 2000.0f / 180.0f; // MG996R 500~2500us = 180도 가정
 const int PULSE_MIN_US = 500;          // 펄스 한계: MG996R 180도 전체 범위. 각도 제한은 아래 SERVO_LIMIT_DEG가 맡는다
