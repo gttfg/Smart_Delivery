@@ -43,6 +43,7 @@ Imu imus[2] = {
   {ADDR_TRAY, MOUNT_TRAY, TRAY_LEVEL_ROLL_DEG, TRAY_LEVEL_PITCH_DEG, 0, 0, 0, 0, 0, 0, false, false},
 };
 uint8_t i2cError = 0;
+const uint8_t SENSOR_ASLEEP = 0xF0; // I2C는 됐지만 센서가 절전 상태 (가속도가 모두 0)
 bool calibrationMoved = false;
 bool sim = false;
 uint32_t simStartUs = 0;
@@ -93,13 +94,17 @@ bool readRaw(const Imu &s, float &ax, float &ay, float &az,
   i2cError = Wire.endTransmission(false);
   if (i2cError != 0) return false;
   if (Wire.requestFrom(s.address, (uint8_t)14) != 14) return false;
-  ax = readWord() / 4096.0f;
-  ay = readWord() / 4096.0f;
-  az = readWord() / 4096.0f;
-  readWord(); // 온도
-  gx = readWord() / 65.5f;
-  gy = readWord() / 65.5f;
-  gz = readWord() / 65.5f;
+  int16_t raw[7];
+  for (int i = 0; i < 7; i++) raw[i] = readWord();
+  // 전원이 순간적으로 떨어져 센서가 다시 켜지면 절전 상태가 되어 모두 0을 보낸다.
+  // 실제 센서는 중력 때문에 가속도 세 축이 모두 0일 수 없으므로 읽기 실패로 본다.
+  if (raw[0] == 0 && raw[1] == 0 && raw[2] == 0) { i2cError = SENSOR_ASLEEP; return false; }
+  ax = raw[0] / 4096.0f;
+  ay = raw[1] / 4096.0f;
+  az = raw[2] / 4096.0f;
+  gx = raw[4] / 65.5f; // raw[3]은 온도
+  gy = raw[5] / 65.5f;
+  gz = raw[6] / 65.5f;
   toBoxAxes(s.mountDeg, ax, ay);
   toBoxAxes(s.mountDeg, gx, gy);
   toLevel(s, ax, ay, az);

@@ -9,8 +9,8 @@ const int ROLL_CENTER_US = 1500;
 const int PITCH_DIR = 1;               // 명령 +가 받침대 Pitch +(앞쪽 내려감)이면 1, 반대면 -1. 2026-12-08 확인
 const int ROLL_DIR = 1;                // 명령 +가 받침대 Roll +(오른쪽 내려감)이면 1, 반대면 -1. 미확인
 const float US_PER_DEG = 2000.0f / 180.0f; // MG996R 500~2500us = 180도 가정
-const int PULSE_MIN_US = 1000;         // 펄스 한계 (기구 간섭 전, 예상값)
-const int PULSE_MAX_US = 2000;
+const int PULSE_MIN_US = 500;          // 펄스 한계: MG996R 180도 전체 범위. 각도 제한은 아래 SERVO_LIMIT_DEG가 맡는다
+const int PULSE_MAX_US = 2500;
 const float SERVO_LIMIT_DEG = 20.0f;   // 가운데 기준 각도 한계
 const float SERVO_RATE_DPS = 180.0f;   // 제어 중 속도 한계
 const float NEUTRAL_RATE_DPS = 30.0f;  // 가운데로 돌아가는 속도

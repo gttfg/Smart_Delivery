@@ -35,7 +35,8 @@ unsigned long nextSample, lastPrint = 0, alertStart = 0;
 // 진단: 실제 샘플 수와 한 번 처리에 걸린 가장 긴 시간
 unsigned long rateStart = 0, rateTicks = 0, workMaxUs = 0;
 bool alert = false;
-bool calibrated = false; // 가상 모드로 시작했다면 실제 센서 영점을 아직 잡지 않았다
+bool calibrated = false;
+bool ready = false; // 센서 설정과 영점이 끝나기 전에는 서보를 켜지 않는다 // 가상 모드로 시작했다면 실제 센서 영점을 아직 잡지 않았다
 int readFails = 0;
 uint8_t sendFlags = 0;
 float sendAccel = 1.0f;
@@ -75,7 +76,11 @@ void printSensorError(const __FlashStringHelper *what) {
 void readCommand() {
   while (Serial.available()) {
     char c = Serial.read();
-    if (c >= '0' && c <= '3') { setControlMode((ControlMode)(c - '0')); motorEnable(true); }
+    if (c >= '0' && c <= '3') {
+      if (!ready) { Serial.println(F("# not ready, wait for calibration")); continue; }
+      setControlMode((ControlMode)(c - '0'));
+      motorEnable(true);
+    }
     else if (c == 'x') motorEnable(false);
     else if (c == 'P') motorFlipDir(true);
     else if (c == 'R') motorFlipDir(false);
@@ -168,6 +173,7 @@ void setup() {
   Serial.println(F("ms,mode,roll,pitch,trayRoll,trayPitch,linX_g,linY_g,A_g,targetRoll,targetPitch,servoRoll,servoPitch,impact,sim"));
   nextSample = micros();
   lastPrint = rateStart = millis();
+  ready = true;
 }
 
 void loop() {
@@ -186,6 +192,7 @@ void loop() {
     digitalWrite(LED, HIGH);
     if (printDue(now) && !imuSim()) bleSend(FLAG_SENSOR_ERROR, 0, 0, 0);
     if (++readFails >= READ_FAIL_MAX) {
+      printSensorError(F("MPU6050 read")); // 코드 240(0xF0)이면 센서가 꺼졌다 켜져 절전 상태였다
       while (!imuSim() && !imuRecover()) { printSensorError(F("MPU6050 read")); waitWithError(RETRY_MS); }
       readFails = 0;
       alert = false;
