@@ -152,6 +152,7 @@ Smart Delivery Box는 배달 중 급정거·급커브·충격으로 음식물이
 - 4개 모듈 기반 전체 시스템 구조 설계
 - ESP32와 PC 사이 BLE 양방향 통신 확인용 [시험 코드](./hardware-control/BleTest/BleTest.ino) (센서 연동 아님)
 - ESP32에서 PC로 센서 값 BLE 전송과 대시보드 실시간 표시(실제 보드로 확인)
+- 두 센서와 서보 2개로 수평 유지·관성 보상을 하는 [능동 제어 스케치](./hardware-control/SmartDeliveryBox/SmartDeliveryBox.ino) (컴파일만 확인, 서보 값은 실측 전 예상값)
 
 ### 추가 개발과 검증이 필요한 내용
 
