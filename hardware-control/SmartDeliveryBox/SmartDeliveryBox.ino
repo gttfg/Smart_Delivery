@@ -3,6 +3,8 @@
 // 시리얼 모니터 115200 baud, 한 글자씩 보낸다.
 //   0 고정식  1 수평 유지  2 관성 보상  3 저크 보상. 서보가 꺼져 있으면 이때 켠다
 //   x      서보 끄기 (펄스를 멈춰 움직이지 않게 한다)
+//   z      기준 다시 잡기: 서보를 가운데에 두고 박스가 3초 가만히 있으면 그때 자세를 기준으로 삼는다
+// 1~3 모드를 켤 때도 먼저 기준을 잡는다. 그동안 서보는 가운데(받침대 수평)에 있다.
 // 전원을 켜면 서보는 꺼진 상태로 시작한다. 모드 숫자를 보내야 움직인다.
 //   P / R  Pitch / Roll 서보 방향 뒤집기
 //   [ / ]  Pitch 가운데 -10 / +10us    < / >  Roll 가운데 -10 / +10us
@@ -30,6 +32,8 @@ const unsigned long ALERT_MS = 1000;
 const unsigned long RATE_MS = 5000; // 실제 주기 출력 간격
 // 서보를 켤 때까지의 모드. 전원을 켜도 서보는 움직이지 않는다.
 const ControlMode START_MODE = MODE_FIXED;
+const unsigned long REF_HOLD_MS = 3000; // 이만큼 가만히 있으면 기준을 잡는다
+const float REF_STILL_DPS = 3.0f;       // 본체 각속도가 축마다 이보다 작으면 가만히 있다고 본다
 
 unsigned long nextSample, lastPrint = 0, alertStart = 0;
 // 진단: 실제 샘플 수와 한 번 처리에 걸린 가장 긴 시간
@@ -38,6 +42,8 @@ bool alert = false;
 bool calibrated = false;
 bool ready = false; // 센서 설정과 영점이 끝나기 전에는 서보를 켜지 않는다 // 가상 모드로 시작했다면 실제 센서 영점을 아직 잡지 않았다
 int readFails = 0;
+bool refPending = false; // 기준을 잡는 중. 서보는 가운데에 둔다
+unsigned long refStillStart = 0;
 uint8_t sendFlags = 0;
 float sendAccel = 1.0f;
 
@@ -80,6 +86,11 @@ void readCommand() {
       if (!ready) { Serial.println(F("# not ready, wait for calibration")); continue; }
       setControlMode((ControlMode)(c - '0'));
       motorEnable(true);
+      if (c != '0') startReference();
+    }
+    else if (c == 'z') {
+      if (!ready) { Serial.println(F("# not ready, wait for calibration")); continue; }
+      startReference();
     }
     else if (c == 'x') motorEnable(false);
     else if (c == 'P') motorFlipDir(true);
@@ -115,6 +126,23 @@ void readCommand() {
     motorPrintSettings();
     if (c == '?') printRate(millis());
   }
+}
+
+void startReference() {
+  refPending = true;
+  refStillStart = millis();
+  Serial.println(F("# hold box still 3 s to set level reference"));
+}
+
+// 서보를 가운데에 둔 채 박스가 REF_HOLD_MS 동안 가만히 있으면 지금 자세를 기준으로 잡는다.
+void updateReference(const SensorData& body, unsigned long now) {
+  bool still = fabsf(body.gx) < REF_STILL_DPS && fabsf(body.gy) < REF_STILL_DPS && fabsf(body.gz) < REF_STILL_DPS;
+  if (!still) { refStillStart = now; return; }
+  if (now - refStillStart < REF_HOLD_MS) return;
+  motorSetReference(body.roll, body.pitch);
+  refPending = false;
+  Serial.print(F("# level reference set: roll ")); Serial.print(body.roll, 2);
+  Serial.print(F(" pitch ")); Serial.println(body.pitch, 2);
 }
 
 void printRate(unsigned long now) {
@@ -166,7 +194,7 @@ void setup() {
   Serial.println(imuHasTray() ? F("# tray sensor 0x69 found") : F("# tray sensor 0x69 absent, body sensor only"));
   setControlMode(START_MODE);
   Serial.println(F("# servos off. send 0-3 to start, x to stop"));
-  Serial.println(F("# keys: 0-3 mode (starts servos), x servos off, P/R flip dir, [ ] pitch center, < > roll center, f/F tray feedback, c calibrate, s simulation, ? settings"));
+  Serial.println(F("# keys: 0-3 mode (starts servos), x servos off, z level reference, P/R flip dir, [ ] pitch center, < > roll center, f/F tray feedback, c calibrate, s simulation, ? settings"));
   Serial.print(F("# mode "));
   Serial.println(modeName(controlMode()));
   motorPrintSettings();
@@ -207,8 +235,9 @@ void loop() {
 
   ImpactData impact = detectImpact(body);
   TargetAngle target = calculateTarget(body, impact);
+  if (refPending && motorEnabled() && controlMode() != MODE_FIXED) updateReference(body, now);
   if (!motorEnabled()) motorStop(); // 꺼져 있으면 명령각도 가운데(0)에 둔다
-  else if (controlMode() == MODE_FIXED) motorNeutral();
+  else if (controlMode() == MODE_FIXED || refPending) motorNeutral(); // 기준을 잡는 동안 가운데(받침대 수평)
   else controlMotor(body, tray, target);
 
   bool lowG = impact.magnitude <= LOW_G_LIMIT;

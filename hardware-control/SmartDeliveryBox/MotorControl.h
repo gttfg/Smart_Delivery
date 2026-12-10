@@ -16,5 +16,7 @@ float servoRollDeg();
 void motorFlipDir(bool pitch);
 void motorTrimCenter(bool pitch, int us);
 void motorSetFeedback(bool on);
+// 기준 자세(deg): 서보가 가운데일 때의 본체 자세. 제어는 이 자세에서 달라진 만큼만 보정한다
+void motorSetReference(float roll, float pitch);
 void motorPrintSettings();
 uint32_t motorTakeWriteMaxUs(); // 진단: 직전 호출 이후 ledcWrite 최대 시간 (us)
