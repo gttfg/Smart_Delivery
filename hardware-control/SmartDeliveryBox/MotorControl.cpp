@@ -37,6 +37,9 @@ Axis rollAxis = {ROLL_PIN, ROLL_CENTER_US, ROLL_DIR, 0, 0, UINT32_MAX};
 uint32_t lastUs = 0;
 uint32_t lastWriteUs = 0;
 uint32_t writeMaxUs = 0; // 진단: ledcWrite 한 번에 걸린 가장 긴 시간
+// 펄스를 내보내는지. 꺼져 있으면 서보는 신호를 받지 않아 움직이지 않는다 (힘도 주지 않는다).
+// 전원을 켜면 꺼진 상태로 시작한다.
+bool enabled = false;
 bool feedback = false; // 받침대 센서 방향을 확인하기 전에는 끈다
 
 float stepDt() {
@@ -60,6 +63,7 @@ void writeAxis(Axis &a) {
 
 // 명령각은 매 샘플 계산하고, 서보에는 50Hz로 쓴다.
 void flush(bool force) {
+  if (!enabled) return;
   uint32_t now = micros();
   if (!force && now - lastWriteUs < WRITE_US) return;
   lastWriteUs = now;
@@ -84,10 +88,31 @@ float axisCommand(Axis &a, float target, float body, float tray, float trayRate,
 
 bool motorBegin() {
   bool ok = ledcAttach(PITCH_PIN, PWM_HZ, PWM_BITS) && ledcAttach(ROLL_PIN, PWM_HZ, PWM_BITS);
-  flush(true);
+  // 펄스 폭 0: 신호선을 LOW로 두어 서보가 움직이지 않게 한다.
+  ledcWrite(PITCH_PIN, 0);
+  ledcWrite(ROLL_PIN, 0);
+  enabled = false;
   lastUs = micros();
   return ok;
 }
+
+void motorEnable(bool on) {
+  if (on == enabled) return;
+  enabled = on;
+  pitchAxis.integ = rollAxis.integ = 0;
+  if (on) {
+    // 다시 켤 때는 가운데에서 시작해 속도 제한을 지키며 움직인다.
+    pitchAxis.cmd = rollAxis.cmd = 0;
+    pitchAxis.duty = rollAxis.duty = UINT32_MAX;
+    lastUs = micros();
+    flush(true);
+  } else {
+    ledcWrite(PITCH_PIN, 0);
+    ledcWrite(ROLL_PIN, 0);
+  }
+}
+
+bool motorEnabled() { return enabled; }
 
 void controlMotor(const SensorData& body, const SensorData& tray, const TargetAngle& target) {
   float dt = stepDt();
@@ -122,7 +147,8 @@ void motorTrimCenter(bool pitch, int us) {
 }
 void motorSetFeedback(bool on) { feedback = on; pitchAxis.integ = rollAxis.integ = 0; }
 void motorPrintSettings() {
-  Serial.print(F("# pitch dir ")); Serial.print(pitchAxis.dir);
+  Serial.print(F("# servos ")); Serial.print(enabled ? F("on") : F("off"));
+  Serial.print(F(", pitch dir ")); Serial.print(pitchAxis.dir);
   Serial.print(F(" center ")); Serial.print(pitchAxis.centerUs);
   Serial.print(F("us, roll dir ")); Serial.print(rollAxis.dir);
   Serial.print(F(" center ")); Serial.print(rollAxis.centerUs);

@@ -1,7 +1,9 @@
 // 통합 스케치: 본체 센서로 2축 짐벌을 능동 제어한다. 받침대 센서(0x69)는 부팅 때 있으면 쓴다.
 // 서보 관련 상수는 모두 예상값이다. 실측 전이므로 받침대에 아무것도 올리지 않고 처음 시험한다.
 // 시리얼 모니터 115200 baud, 한 글자씩 보낸다.
-//   0 고정식  1 수평 유지  2 관성 보상  3 저크 보상
+//   0 고정식  1 수평 유지  2 관성 보상  3 저크 보상. 서보가 꺼져 있으면 이때 켠다
+//   x      서보 끄기 (펄스를 멈춰 움직이지 않게 한다)
+// 전원을 켜면 서보는 꺼진 상태로 시작한다. 모드 숫자를 보내야 움직인다.
 //   P / R  Pitch / Roll 서보 방향 뒤집기
 //   [ / ]  Pitch 가운데 -10 / +10us    < / >  Roll 가운데 -10 / +10us
 //   f / F  받침대 센서 피드백 끄기 / 켜기 (처음에는 꺼짐, 받침대 센서가 있어야 켜짐)
@@ -26,8 +28,8 @@ const unsigned long SAMPLE_US = 10000UL;
 const unsigned long PRINT_MS = 100;
 const unsigned long ALERT_MS = 1000;
 const unsigned long RATE_MS = 5000; // 실제 주기 출력 간격
-// 앞뒤 방향은 확인했다(2026-12-08). 좌우 방향은 미확인이므로 처음에는 받침대를 비워 둔다.
-const ControlMode START_MODE = MODE_LEVEL;
+// 서보를 켤 때까지의 모드. 전원을 켜도 서보는 움직이지 않는다.
+const ControlMode START_MODE = MODE_FIXED;
 
 unsigned long nextSample, lastPrint = 0, alertStart = 0;
 // 진단: 실제 샘플 수와 한 번 처리에 걸린 가장 긴 시간
@@ -73,7 +75,8 @@ void printSensorError(const __FlashStringHelper *what) {
 void readCommand() {
   while (Serial.available()) {
     char c = Serial.read();
-    if (c >= '0' && c <= '3') setControlMode((ControlMode)(c - '0'));
+    if (c >= '0' && c <= '3') { setControlMode((ControlMode)(c - '0')); motorEnable(true); }
+    else if (c == 'x') motorEnable(false);
     else if (c == 'P') motorFlipDir(true);
     else if (c == 'R') motorFlipDir(false);
     else if (c == '[') motorTrimCenter(true, -10);
@@ -157,7 +160,8 @@ void setup() {
   digitalWrite(LED, LOW);
   Serial.println(imuHasTray() ? F("# tray sensor 0x69 found") : F("# tray sensor 0x69 absent, body sensor only"));
   setControlMode(START_MODE);
-  Serial.println(F("# keys: 0-3 mode, P/R flip dir, [ ] pitch center, < > roll center, f/F tray feedback, c calibrate, s simulation, ? settings"));
+  Serial.println(F("# servos off. send 0-3 to start, x to stop"));
+  Serial.println(F("# keys: 0-3 mode (starts servos), x servos off, P/R flip dir, [ ] pitch center, < > roll center, f/F tray feedback, c calibrate, s simulation, ? settings"));
   Serial.print(F("# mode "));
   Serial.println(modeName(controlMode()));
   motorPrintSettings();
@@ -196,7 +200,8 @@ void loop() {
 
   ImpactData impact = detectImpact(body);
   TargetAngle target = calculateTarget(body, impact);
-  if (controlMode() == MODE_FIXED) motorNeutral();
+  if (!motorEnabled()) motorStop(); // 꺼져 있으면 명령각도 가운데(0)에 둔다
+  else if (controlMode() == MODE_FIXED) motorNeutral();
   else controlMotor(body, tray, target);
 
   bool lowG = impact.magnitude <= LOW_G_LIMIT;
