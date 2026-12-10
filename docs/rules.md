@@ -163,6 +163,8 @@ ESP32 → PC 알림(notify) 한 개가 한 묶음이다 (D-06). 0.1초(`PRINT_MS
 | `NEUTRAL_RATE_DPS` | 예상 | 30 | 고정식에서 가운데로 가는 속도 (deg/s) |
 | `KP`, `KI`, `KD` | 예상 | 0.5, 0, 0 | 받침대 자세 피드백 이득 |
 | `MOUNT_TRAY` | 예상 | 0 | 받침대 센서 장착 각도 |
+| `BODY_LEVEL_ROLL_DEG`, `BODY_LEVEL_PITCH_DEG` | 측정 (2026-12-10) | 0.37, 3.89 | 외곽 프레임이 수평일 때 본체 센서 자세. 이 자세를 0으로 본다 (deg) |
+| `TRAY_LEVEL_ROLL_DEG`, `TRAY_LEVEL_PITCH_DEG` | 측정 (2026-12-10) | 0.05, -2.47 | 받침대가 수평일 때 받침대 센서 자세. 센서를 다시 붙이거나 혼을 다시 끼우면 다시 측정한다 (deg) |
 | `ATTITUDE_TAU_S` | 예상 | 2.0 | 자세 상보 필터 시정수 (s) |
 | `CALIBRATION_MOTION_DPS` | 예상 | 3.0 | 영점 중 자이로 흔들림 한계 (deg/s) |
 | `ACCEL_TAU_S` | 예상 | 0.15 | 이동 가속도 저역통과 시정수 (s) |

@@ -9,6 +9,11 @@ const int SCL_PIN = 22;
 // 위에서 볼 때 박스 앞쪽(X)에서 반시계 방향으로 센서 X축이 돌아간 각도. 0, 90, 180, 270
 const int MOUNT_BODY = 90; // 2026-12-01 확인
 const int MOUNT_TRAY = 0;  // 미확인 (예상값). 받침대 센서를 붙인 뒤 기울여서 확인한다
+// 절대 영점: 외곽 프레임과 받침대를 눈으로 수평으로 맞췄을 때 각 센서가 읽은 자세 (2026-12-10, 서보 꺼짐).
+// 측정값을 이만큼 되돌려 이 자세를 Roll 0, Pitch 0으로 본다. 부팅 때 다시 잡지 않는다.
+// 센서를 떼었다 붙이거나 받침대 혼을 다시 끼우면 다시 측정한다.
+const float BODY_LEVEL_ROLL_DEG = 0.37f, BODY_LEVEL_PITCH_DEG = 3.89f;
+const float TRAY_LEVEL_ROLL_DEG = 0.05f, TRAY_LEVEL_PITCH_DEG = -2.47f;
 // 상보 필터 시정수. 길수록 지속 가속을 기울기로 착각하는 일이 줄고 자이로 드리프트는 늘어난다 (예상값)
 const float ATTITUDE_TAU_S = 2.0f;
 // 합성 가속도가 1g에서 이만큼 이상 벗어나면 가속도로 자세를 보정하지 않는다
@@ -25,6 +30,7 @@ const float SIM_SHOCK_PERIOD_S = 5.0f, SIM_SHOCK_S = 0.03f, SIM_SHOCK_G = 3.0f;
 struct Imu {
   uint8_t address;
   int mountDeg;
+  float levelRoll, levelPitch; // 절대 영점 (deg)
   float biasX, biasY, biasZ;
   float roll, pitch;
   uint32_t lastUs;
@@ -33,8 +39,8 @@ struct Imu {
 };
 
 Imu imus[2] = {
-  {ADDR_BODY, MOUNT_BODY, 0, 0, 0, 0, 0, 0, false, true},
-  {ADDR_TRAY, MOUNT_TRAY, 0, 0, 0, 0, 0, 0, false, false},
+  {ADDR_BODY, MOUNT_BODY, BODY_LEVEL_ROLL_DEG, BODY_LEVEL_PITCH_DEG, 0, 0, 0, 0, 0, 0, false, true},
+  {ADDR_TRAY, MOUNT_TRAY, TRAY_LEVEL_ROLL_DEG, TRAY_LEVEL_PITCH_DEG, 0, 0, 0, 0, 0, 0, false, false},
 };
 uint8_t i2cError = 0;
 bool calibrationMoved = false;
@@ -67,6 +73,19 @@ void toBoxAxes(int mountDeg, float &x, float &y) {
   else if (mountDeg == 270) { x = sy; y = -sx; }
 }
 
+// 센서가 수평에서 (levelRoll, levelPitch)만큼 기울어 붙어 있다고 보고 박스 축으로 되돌린다.
+// 박스 = Ry(levelPitch)·Rx(levelRoll)·센서. 수평에서 가속도가 (0, 0, 1)이 된다.
+void toLevel(const Imu &s, float &x, float &y, float &z) {
+  float cr = cosf(s.levelRoll * DEG_TO_RAD), sr = sinf(s.levelRoll * DEG_TO_RAD);
+  float cp = cosf(s.levelPitch * DEG_TO_RAD), sp = sinf(s.levelPitch * DEG_TO_RAD);
+  float y1 = cr*y - sr*z;
+  float z1 = sr*y + cr*z;
+  float x2 = cp*x + sp*z1;
+  z = -sp*x + cp*z1;
+  x = x2;
+  y = y1;
+}
+
 bool readRaw(const Imu &s, float &ax, float &ay, float &az,
              float &gx, float &gy, float &gz) {
   Wire.beginTransmission(s.address);
@@ -83,6 +102,8 @@ bool readRaw(const Imu &s, float &ax, float &ay, float &az,
   gz = readWord() / 65.5f;
   toBoxAxes(s.mountDeg, ax, ay);
   toBoxAxes(s.mountDeg, gx, gy);
+  toLevel(s, ax, ay, az);
+  toLevel(s, gx, gy, gz);
   return true;
 }
 
