@@ -65,7 +65,7 @@
     else if (v.reference) note = "박스를 들고 가만히 계세요. 받침대가 수평이 되면 기준을 잡습니다 (보드 LED가 꺼지면 완료).";
     else if (v.mode === 2) note = "급출발·급정거·급커브 때 받침대를 미리 기울여 쏠림을 줄입니다.";
     else if (v.mode === 1) note = "받침대를 수평으로 유지합니다. 들고 있는 자세를 바꾸면 기준 다시 잡기를 누르세요.";
-    else note = "서보를 가운데에 고정합니다.";
+    else note = "받침대를 처음 맞춘 수평 위치에 고정하고, 움직임은 보정하지 않습니다.";
     setText($("control-note"), note);
     $("control-note").classList.toggle("is-warn", Boolean(v?.reference));
   }
