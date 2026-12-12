@@ -102,6 +102,8 @@ Smart Delivery Box는 배달 중 급정거·급커브·충격으로 음식물이
   <sub>모바일 화면</sub>
 </p>
 
+실제 보드에 연결해 대시보드를 쓰는 화면 녹화: [demo.mp4](./images/dashboard/demo.mp4)
+
 ### 실행
 
 1. 저장소를 내려받습니다.
@@ -115,15 +117,28 @@ Smart Delivery Box는 배달 중 급정거·급커브·충격으로 음식물이
 능동 제어 스케치를 올린 보드를 USB로 연결하고, 시험 하나마다 기록한 뒤 한 번에 분석합니다. 기록에는 `pyserial`이 필요합니다 (`python -m pip install pyserial`).
 
 ```bash
-# 고정식(0)과 수평 유지(1)를 같은 동작으로 기록한다. 모드 1은 박스를 들고 5초쯤 가만히 있으면 기록이 시작된다
-python tools/record_run.py --port COM5 --mode 0 --motion tilt-roll --trial 1
-python tools/record_run.py --port COM5 --mode 1 --motion tilt-roll --trial 1
+# 같은 동작을 모드별로 기록한다 (0 고정식, 1 수평 유지, 2 관성 보상).
+# 박스를 들고 가만히 있으면 받침대 수평을 맞춘 뒤 '지금 시작'과 소리가 나고 15초 기록한다
+python -u tools/record_run.py --port COM5 --mode 0 --motion push-side --trial 1
+python -u tools/record_run.py --port COM5 --mode 1 --motion push-side --trial 1
 
 # experiments/runs/의 기록으로 결과표(results.md)와 그래프(svg)를 만든다
 python tools/analyze_runs.py
 ```
 
-결과는 `experiments/report/`에 생깁니다. 지표는 박스·받침대 최대 기울기, 받침대 평균 기울기, 감쇠율(받침대 최대 ÷ 박스 최대), 복귀 시간입니다.
+결과는 `experiments/report/`에 생깁니다. 지표는 박스·받침대 최대 기울기, 받침대 평균 기울기, 감쇠율(받침대 최대 ÷ 박스 최대), 복귀 시간, 받침대 면 가속도(RMS와 최대)입니다.
+
+### 실험 결과 (2026-12-13, 실측)
+
+| 동작 | 모드 | 횟수 | 받침대 최대 기울기 | 면 가속도 RMS | 면 가속도 최대 |
+| --- | --- | --- | --- | --- | --- |
+| 좌우 기울이기 | 고정식 | 2 | 38.3° | - | - |
+| 좌우 기울이기 | 수평 유지 | 1 | 7.0° | - | - |
+| 좌우 밀기 | 고정식 | 3 | 7.4° | 0.219 g | 0.654 g |
+| 좌우 밀기 | 수평 유지 | 3 | 7.2° | 0.189 g | 0.590 g |
+| 좌우 밀기 | 관성 보상 | 3 | 10.3° | 0.189 g | 0.640 g |
+
+박스를 크게 기울이면 수평 유지가 받침대 기울기를 크게 줄입니다. 좌우로 밀 때는 두 능동 모드의 면 가속도 RMS가 고정식보다 약 14% 작지만, 회차마다 차이가 커서 확실한 차이라고 보기는 어렵습니다. 관성 보상은 지금 설정으로 수평 유지보다 나은 점이 보이지 않았습니다. 횟수와 조건의 한계는 [plan.md](./docs/plan.md)의 실험 결과에 있습니다. 관성 보상 시험 영상은 [inertial-test-1.mp4](./images/experiments/inertial-test-1.mp4), [inertial-test-2.mp4](./images/experiments/inertial-test-2.mp4)입니다. 전체 표와 그래프는 [results.md](./experiments/report/results.md)에 있습니다.
 
 ---
 
@@ -168,14 +183,15 @@ python tools/analyze_runs.py
 - ESP32와 PC 사이 BLE 양방향 통신 확인용 [시험 코드](./hardware-control/BleTest/BleTest.ino) (센서 연동 아님)
 - ESP32에서 PC로 센서 값 BLE 전송과 대시보드 실시간 표시(실제 보드로 확인)
 - 두 센서와 서보 2개로 수평 유지·관성 보상을 하는 [능동 제어 스케치](./hardware-control/SmartDeliveryBox/SmartDeliveryBox.ino). 시제품에서 서보 가운데·방향, 센서 장착 각도와 영점을 맞췄고, 손으로 들고 수평 유지 모드를 시험했다 (2026-12-12). 시리얼 명령과 기준값은 [rules.md](./docs/rules.md) 9절에 있다. 각도 한계에 걸리는 경우, 센서 순간 오류 같은 남은 문제가 있다
-- 대시보드의 능동 제어 카드: 모드 바꾸기(고정식·수평 유지·관성 보상), 서보 끄기, 기준 다시 잡기와 받침대 기울기·서보 각도·목표각 표시. BLE 형식은 [rules.md](./docs/rules.md) 7절. 실제 보드에 연결해 모드 바꾸기, 기준 잡기, 관성 보상, 서보 끄기가 동작함을 확인했다 (2026-12-12). 관성 보상 수치 기록은 아직 없다
+- 대시보드의 능동 제어 카드: 모드 바꾸기(고정식·수평 유지·관성 보상), 서보 끄기, 기준 다시 잡기와 받침대 기울기·서보 각도·목표각 표시. BLE 형식은 [rules.md](./docs/rules.md) 7절. 실제 보드에 연결해 모드 바꾸기, 기준 잡기, 관성 보상, 서보 끄기가 동작함을 확인했다 (2026-12-12)
+- 고정식·수평 유지·관성 보상 비교 실험 기록과 결과표 (위 실험 결과, 2026-12-13)
 
 ### 추가 개발과 검증이 필요한 내용
 
 - 실제 장비에서의 기울기·충격 시험과 LED 동작
 - 기울기 정확도와 충격 감지 임계값
 - BLE 연결 거리와 장시간 안정성, 장시간 운행의 센서 값 저장, 급정거·급커브 판정
-- 서보모터 구동과 2축 짐벌 제어
+- 관성 보상의 반응 속도와 바깥 프레임 처짐
 - 액체 쏠림, 넘친 양, 응답 시간 비교
 - 전원 안정성과 통신 오류 대응
 
