@@ -19,7 +19,7 @@ import sys
 import time
 
 HEADER = ("ms,mode,roll,pitch,trayRoll,trayPitch,linX_g,linY_g,A_g,"
-          "targetRoll,targetPitch,servoRoll,servoPitch,impact,sim")
+          "targetRoll,targetPitch,servoRoll,servoPitch,impact,sim,trayAx_g,trayAy_g")
 COLUMNS = len(HEADER.split(","))
 REFERENCE_TIMEOUT_S = 40
 

@@ -224,7 +224,7 @@ void setup() {
   Serial.print(F("# mode "));
   Serial.println(modeName(controlMode()));
   motorPrintSettings();
-  Serial.println(F("ms,mode,roll,pitch,trayRoll,trayPitch,linX_g,linY_g,A_g,targetRoll,targetPitch,servoRoll,servoPitch,impact,sim"));
+  Serial.println(F("ms,mode,roll,pitch,trayRoll,trayPitch,linX_g,linY_g,A_g,targetRoll,targetPitch,servoRoll,servoPitch,impact,sim,trayAx_g,trayAy_g"));
   nextSample = micros();
   lastPrint = rateStart = millis();
   ready = true;
@@ -307,7 +307,10 @@ void loop() {
     Serial.print(target.roll, 2); Serial.print(','); Serial.print(target.pitch, 2); Serial.print(',');
     Serial.print(servoRollDeg(), 2); Serial.print(','); Serial.print(servoPitchDeg(), 2); Serial.print(',');
     Serial.print(impact.level); Serial.print(',');
-    Serial.println(imuSim() ? 1 : 0);
+    Serial.print(imuSim() ? 1 : 0); Serial.print(',');
+    // 받침대 면을 따라 내용물을 미는 가속도 (중력 성분 포함, 받침대 축). 받침대 센서가 없으면 비운다
+    if (tray.valid) { Serial.print(tray.ax, 3); Serial.print(','); Serial.println(tray.ay, 3); }
+    else Serial.println(',');
   }
   if (now - rateStart >= RATE_MS) printRate(now);
 

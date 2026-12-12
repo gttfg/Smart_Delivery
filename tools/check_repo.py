@@ -98,6 +98,14 @@ def check_contract():
     header = re.search(r'F\("(ms,[^"]+)"\)', sketch)
     if not csv or not header or csv.group(1) != header.group(1):
         errors.append("CSV 헤더가 문서와 코드에서 다름")
+    # 능동 제어 스케치의 CSV 헤더: 문서 9절, 스케치, 기록 스크립트가 같아야 한다.
+    control_csv = re.search(r"```text\n(ms,mode,roll,pitch,trayRoll[^\n]+)\n```", rules)
+    control_header = re.search(r'F\("(ms,mode,roll,pitch,trayRoll[^"]+)"\)', read("hardware-control/SmartDeliveryBox/SmartDeliveryBox.ino"))
+    recorder_header = re.search(r'HEADER = \(([^)]+)\)', read("tools/record_run.py"))
+    recorder_text = "".join(re.findall(r'"([^"]*)"', recorder_header.group(1))) if recorder_header else None
+    if not control_csv or not control_header or control_csv.group(1) != control_header.group(1) \
+            or control_csv.group(1) != recorder_text:
+        errors.append("능동 제어 CSV 헤더가 문서, 스케치, 기록 스크립트에서 다름")
     baud = re.search(r"(\d+) baud", rules)
     begin = re.search(r"Serial\.begin\((\d+)\)", sketch)
     if not baud or not begin or baud.group(1) != begin.group(1):

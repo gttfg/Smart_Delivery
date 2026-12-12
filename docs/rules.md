@@ -202,8 +202,8 @@ ESP32 → PC 알림(notify) 한 개가 한 묶음이다 (D-06). 0.1초(`PRINT_MS
 | `IMPACT_HOLD_MS` | 예상 | 300 | 충격 뒤 가속도 갱신을 멈추는 시간 (ms) |
 | `JERK_LEAD_S` | 예상 | 0.03 | 저크 보상의 예측 시간 (s) |
 
-시리얼은 115200 baud이고 `#`로 시작하는 줄은 안내이다. 아래 헤더 뒤의 CSV 한 줄이 0.1초마다 한 측정이다. `mode`는 0 고정식, 1 수평 유지, 2 관성 보상, 3 저크 보상이며 시리얼로 그 숫자를 보내 바꾼다. 받침대 센서가 없으면 `trayRoll`, `trayPitch`는 비운다. 5초마다 `# rate`로 실제 샘플 주기(Hz), 한 번 처리의 최대 시간, `ledcWrite` 최대 시간(us)을 출력한다. BLE는 7절 형식으로 본체 자세를 보낸다.
+시리얼은 115200 baud이고 `#`로 시작하는 줄은 안내이다. 아래 헤더 뒤의 CSV 한 줄이 0.1초마다 한 측정이다. `mode`는 0 고정식, 1 수평 유지, 2 관성 보상, 3 저크 보상이며 시리얼로 그 숫자를 보내 바꾼다. 받침대 센서가 없으면 `trayRoll`, `trayPitch`, `trayAx_g`, `trayAy_g`는 비운다. `trayAx_g`, `trayAy_g`는 받침대 센서가 잰 받침대 면 앞뒤·좌우 가속도(g, 중력 성분 포함)로, 내용물을 받침대 면을 따라 미는 정도이다. 관성 보상이 잘 되면 작아진다 (2026-12-12 추가). 5초마다 `# rate`로 실제 샘플 주기(Hz), 한 번 처리의 최대 시간, `ledcWrite` 최대 시간(us)을 출력한다. BLE는 7절 형식으로 본체 자세를 보낸다.
 
 ```text
-ms,mode,roll,pitch,trayRoll,trayPitch,linX_g,linY_g,A_g,targetRoll,targetPitch,servoRoll,servoPitch,impact,sim
+ms,mode,roll,pitch,trayRoll,trayPitch,linX_g,linY_g,A_g,targetRoll,targetPitch,servoRoll,servoPitch,impact,sim,trayAx_g,trayAy_g
 ```
