@@ -2,7 +2,10 @@
 #pragma once
 #include "Common.h"
 
-bool motorBegin();   // 서보 PWM을 켜고 가운데로 보낸다
+bool motorBegin();   // 서보 PWM을 준비한다. 펄스는 내보내지 않아 서보가 움직이지 않는다
+void motorEnable(bool on); // 펄스 시작(마지막 명령 위치부터) / 멈춤(서보가 힘을 빼고 신호를 받지 않음)
+bool motorEnabled();
+bool motorAtCenter(); // 두 서보 명령이 가운데(0)인지
 // 목표각(지면 기준)과 본체·받침대 자세로 서보를 움직인다. 각도·속도를 제한한다.
 void controlMotor(const SensorData& body, const SensorData& tray, const TargetAngle& target);
 void motorNeutral(); // 고정식: 천천히 가운데로 간다
@@ -14,5 +17,9 @@ float servoRollDeg();
 void motorFlipDir(bool pitch);
 void motorTrimCenter(bool pitch, int us);
 void motorSetFeedback(bool on);
+// 기준 자세(deg): 서보가 가운데일 때의 본체 자세. 제어는 이 자세에서 달라진 만큼만 보정한다
+void motorSetReference(float roll, float pitch); // 서보 명령각도 함께 저장한다
+// 받침대를 받침대 센서로 수평(0)에 맞춘다. 두 축 중 큰 받침대 오차(deg)를 돌려준다
+float motorLevelTray(const SensorData& tray);
 void motorPrintSettings();
 uint32_t motorTakeWriteMaxUs(); // 진단: 직전 호출 이후 ledcWrite 최대 시간 (us)
