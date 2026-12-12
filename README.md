@@ -110,6 +110,21 @@ Smart Delivery Box는 배달 중 급정거·급커브·충격으로 음식물이
 
 `sensor-web/index.html`을 브라우저에서 직접 열어도 됩니다.
 
+### 모드 비교 실험 기록
+
+능동 제어 스케치를 올린 보드를 USB로 연결하고, 시험 하나마다 기록한 뒤 한 번에 분석합니다. 기록에는 `pyserial`이 필요합니다 (`python -m pip install pyserial`).
+
+```bash
+# 고정식(0)과 수평 유지(1)를 같은 동작으로 기록한다. 모드 1은 박스를 들고 5초쯤 가만히 있으면 기록이 시작된다
+python tools/record_run.py --port COM5 --mode 0 --motion tilt-roll --trial 1
+python tools/record_run.py --port COM5 --mode 1 --motion tilt-roll --trial 1
+
+# experiments/runs/의 기록으로 결과표(results.md)와 그래프(svg)를 만든다
+python tools/analyze_runs.py
+```
+
+결과는 `experiments/report/`에 생깁니다. 지표는 박스·받침대 최대 기울기, 받침대 평균 기울기, 감쇠율(받침대 최대 ÷ 박스 최대), 복귀 시간입니다.
+
 ---
 
 ## 🧩 System Design
