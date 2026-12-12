@@ -13,13 +13,17 @@ const int ROLL_DIR = 1;                // 명령 +가 받침대 Roll +(오른쪽
 const float US_PER_DEG = 2000.0f / 180.0f; // MG996R 500~2500us = 180도 가정
 const int PULSE_MIN_US = 500;          // 펄스 한계: MG996R 180도 전체 범위. 각도 제한은 아래 SERVO_LIMIT_DEG가 맡는다
 const int PULSE_MAX_US = 2500;
-const float SERVO_LIMIT_DEG = 20.0f;   // 가운데 기준 각도 한계
+const float SERVO_LIMIT_DEG = 35.0f;   // 가운데 기준 각도 한계. 서보 대비 받침대가 덜 기울어 20에서 넓혔다 (2026-12-10 팀장 결정)
 const float SERVO_RATE_DPS = 180.0f;   // 제어 중 속도 한계
 const float NEUTRAL_RATE_DPS = 30.0f;  // 가운데로 돌아가는 속도
 const float KP = 0.5f;                 // 받침대 자세 오차 피드백. P부터 시작한다
 const float KI = 0.0f;                 // 필요하면 키운다
 const float KD = 0.0f;                 // 받침대 각속도로 감쇠
 const float I_LIMIT_DEG = 5.0f;
+// 기준을 잡는 동안 받침대 센서로 받침대를 수평에 맞춘다. 들면 프레임이 처져 받침대가 앞뒤로 약 15° 기운다 (2026-12-10)
+const float LEVEL_GAIN = 2.0f;        // 받침대 오차 1도당 서보 속도 (deg/s per deg)
+const float LEVEL_RATE_DPS = 30.0f;   // 이때 서보 속도 한계
+const float LEVEL_ABORT_DEG = 30.0f;  // 받침대 오차가 이보다 크면 맞출 수 없다고 본다. 들면 앞뒤로 약 15° 처지므로 그보다 크게 둔다
 
 const uint32_t PWM_HZ = 50;
 // 서보는 20ms마다 한 펄스만 받으므로 그보다 자주 쓰지 않는다. ledcWrite가 다음 주기까지
@@ -42,9 +46,10 @@ uint32_t writeMaxUs = 0; // 진단: ledcWrite 한 번에 걸린 가장 긴 시�
 // 펄스를 내보내는지. 꺼져 있으면 서보는 신호를 받지 않아 움직이지 않는다 (힘도 주지 않는다).
 // 전원을 켜면 꺼진 상태로 시작한다.
 bool enabled = false;
-bool feedback = false; // 받침대 센서 방향을 확인하기 전에는 끈다
+bool feedback = true; // 받침대 센서 피드백. 들면 처짐이 서보 각에 따라 변해 켜야 맞는다 (2026-12-12 확인). 받침대 센서가 없으면 setup에서 끈다
 // 기준 자세: 서보가 가운데(받침대 수평)일 때의 본체 자세. 이 자세에서 달라진 만큼만 보정한다.
 float refRoll = 0, refPitch = 0;
+float refCmdRoll = 0, refCmdPitch = 0; // 기준을 잡을 때의 서보 명령각
 
 float stepDt() {
   uint32_t now = micros();
@@ -82,9 +87,9 @@ void moveTo(Axis &a, float want, float rate, float dt) {
 
 // 피드포워드(목표 - 기준에서 달라진 본체 자세)에 받침대 자세 오차 피드백을 더한다.
 // 작은 각에서 받침대 지면 자세 ≈ 본체 자세 + 서보 각으로 본다. 축 사이 간섭은 무시한다.
-float axisCommand(Axis &a, float target, float body, float ref, float tray, float trayRate, float dt) {
+float axisCommand(Axis &a, float target, float body, float ref, float refCmd, float tray, float trayRate, float dt) {
   float err = target - tray;
-  float ff = target - (body - ref);
+  float ff = refCmd + target - (body - ref);
   if (!feedback) { a.integ = 0; return ff; }
   a.integ = constrain(a.integ + KI * err * dt, -I_LIMIT_DEG, I_LIMIT_DEG);
   return ff + KP * err + a.integ - KD * trayRate;
@@ -121,8 +126,8 @@ bool motorEnabled() { return enabled; }
 
 void controlMotor(const SensorData& body, const SensorData& tray, const TargetAngle& target) {
   float dt = stepDt();
-  float p = axisCommand(pitchAxis, target.pitch, body.pitch, refPitch, tray.pitch, tray.gy, dt);
-  float r = axisCommand(rollAxis, target.roll, body.roll, refRoll, tray.roll, tray.gx, dt);
+  float p = axisCommand(pitchAxis, target.pitch, body.pitch, refPitch, refCmdPitch, tray.pitch, tray.gy, dt);
+  float r = axisCommand(rollAxis, target.roll, body.roll, refRoll, refCmdRoll, tray.roll, tray.gx, dt);
   moveTo(pitchAxis, p, SERVO_RATE_DPS, dt);
   moveTo(rollAxis, r, SERVO_RATE_DPS, dt);
   flush(false);
@@ -150,7 +155,28 @@ void motorTrimCenter(bool pitch, int us) {
   Axis &a = pitch ? pitchAxis : rollAxis;
   a.centerUs = constrain(a.centerUs + us, PULSE_MIN_US, PULSE_MAX_US);
 }
-void motorSetReference(float roll, float pitch) { refRoll = roll; refPitch = pitch; }
+void motorSetReference(float roll, float pitch) {
+  refRoll = roll; refPitch = pitch;
+  refCmdRoll = rollAxis.cmd; refCmdPitch = pitchAxis.cmd;
+}
+
+// 받침대 센서 Roll·Pitch가 0(처음 맞춘 수평)이 되도록 두 서보를 천천히 움직인다.
+// 각도·속도 한계는 그대로 지킨다. 돌려주는 값: 두 축 중 큰 받침대 오차 (deg).
+// 오차가 너무 크거나 서보가 한계에 닿으면 움직이지 않고 LEVEL_ABORT_DEG보다 큰 값을 돌려준다.
+float motorLevelTray(const SensorData& tray) {
+  float dt = stepDt();
+  pitchAxis.integ = rollAxis.integ = 0;
+  float err = fmaxf(fabsf(tray.roll), fabsf(tray.pitch));
+  if (err > LEVEL_ABORT_DEG || fabsf(rollAxis.cmd) >= SERVO_LIMIT_DEG || fabsf(pitchAxis.cmd) >= SERVO_LIMIT_DEG)
+    return LEVEL_ABORT_DEG + 1;
+  float rr = constrain(-LEVEL_GAIN * tray.roll, -LEVEL_RATE_DPS, LEVEL_RATE_DPS);
+  float rp = constrain(-LEVEL_GAIN * tray.pitch, -LEVEL_RATE_DPS, LEVEL_RATE_DPS);
+  moveTo(rollAxis, rollAxis.cmd + rr * dt, LEVEL_RATE_DPS, dt);
+  moveTo(pitchAxis, pitchAxis.cmd + rp * dt, LEVEL_RATE_DPS, dt);
+  flush(false);
+  return err;
+}
+
 void motorSetFeedback(bool on) { feedback = on; pitchAxis.integ = rollAxis.integ = 0; }
 void motorPrintSettings() {
   Serial.print(F("# servos ")); Serial.print(enabled ? F("on") : F("off"));
@@ -160,7 +186,9 @@ void motorPrintSettings() {
   Serial.print(F(" center ")); Serial.print(rollAxis.centerUs);
   Serial.print(F("us, tray feedback ")); Serial.print(feedback ? F("on") : F("off"));
   Serial.print(F(", reference roll ")); Serial.print(refRoll, 2);
-  Serial.print(F(" pitch ")); Serial.println(refPitch, 2);
+  Serial.print(F(" pitch ")); Serial.print(refPitch, 2);
+  Serial.print(F(", servo at reference roll ")); Serial.print(refCmdRoll, 2);
+  Serial.print(F(" pitch ")); Serial.println(refCmdPitch, 2);
 }
 
 uint32_t motorTakeWriteMaxUs() { uint32_t v = writeMaxUs; writeMaxUs = 0; return v; }

@@ -17,6 +17,8 @@ void motorFlipDir(bool pitch);
 void motorTrimCenter(bool pitch, int us);
 void motorSetFeedback(bool on);
 // 기준 자세(deg): 서보가 가운데일 때의 본체 자세. 제어는 이 자세에서 달라진 만큼만 보정한다
-void motorSetReference(float roll, float pitch);
+void motorSetReference(float roll, float pitch); // 서보 명령각도 함께 저장한다
+// 받침대를 받침대 센서로 수평(0)에 맞춘다. 두 축 중 큰 받침대 오차(deg)를 돌려준다
+float motorLevelTray(const SensorData& tray);
 void motorPrintSettings();
 uint32_t motorTakeWriteMaxUs(); // 진단: 직전 호출 이후 ledcWrite 최대 시간 (us)

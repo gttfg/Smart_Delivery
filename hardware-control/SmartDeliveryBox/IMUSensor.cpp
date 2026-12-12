@@ -8,12 +8,13 @@ const int SDA_PIN = 21; // docs/rules.md 6절
 const int SCL_PIN = 22;
 // 위에서 볼 때 박스 앞쪽(X)에서 반시계 방향으로 센서 X축이 돌아간 각도. 0, 90, 180, 270
 const int MOUNT_BODY = 90; // 2026-12-01 확인
-const int MOUNT_TRAY = 0;  // 미확인 (예상값). 받침대 센서를 붙인 뒤 기울여서 확인한다
+const int MOUNT_TRAY = 90; // 2026-12-10 확인: 박스를 앞·오른쪽으로 기울여 외곽 센서와 같은 축으로 반응함
 // 절대 영점: 외곽 프레임과 받침대를 눈으로 수평으로 맞췄을 때 각 센서가 읽은 자세 (2026-12-10, 서보 꺼짐).
 // 측정값을 이만큼 되돌려 이 자세를 Roll 0, Pitch 0으로 본다. 부팅 때 다시 잡지 않는다.
 // 센서를 떼었다 붙이거나 받침대 혼을 다시 끼우면 다시 측정한다.
 const float BODY_LEVEL_ROLL_DEG = 0.37f, BODY_LEVEL_PITCH_DEG = 3.89f;
-const float TRAY_LEVEL_ROLL_DEG = 0.05f, TRAY_LEVEL_PITCH_DEG = -2.47f;
+// MOUNT_TRAY를 0에서 90으로 바꾸며 2026-12-10 측정값(0°에서 Roll 0.05, Pitch -2.47)을 축만 옮겼다
+const float TRAY_LEVEL_ROLL_DEG = 2.47f, TRAY_LEVEL_PITCH_DEG = 0.05f;
 // 상보 필터 시정수. 길수록 지속 가속을 기울기로 착각하는 일이 줄고 자이로 드리프트는 늘어난다 (예상값)
 const float ATTITUDE_TAU_S = 2.0f;
 // 합성 가속도가 1g에서 이만큼 이상 벗어나면 가속도로 자세를 보정하지 않는다
