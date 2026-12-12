@@ -146,6 +146,15 @@ void motorNeutral() {
   flush(false);
 }
 
+// 고정식: 기준을 잡을 때의 서보 위치로 천천히 가서 머문다. 박스 움직임은 보정하지 않는다.
+void motorHoldReference() {
+  float dt = stepDt();
+  pitchAxis.integ = rollAxis.integ = 0;
+  moveTo(pitchAxis, refCmdPitch, NEUTRAL_RATE_DPS, dt);
+  moveTo(rollAxis, refCmdRoll, NEUTRAL_RATE_DPS, dt);
+  flush(false);
+}
+
 void motorStop() {
   stepDt(); // 다시 시작할 때 큰 dt로 한 번에 움직이지 않게 시각만 갱신한다
   pitchAxis.integ = rollAxis.integ = 0;

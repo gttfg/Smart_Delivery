@@ -9,6 +9,9 @@
 - 받침대 최대 / 평균: 받침대 센서(trayRoll, trayPitch)의 최대 / 평균 기울기
 - 감쇠율: 받침대 최대 ÷ 박스 최대. 고정식은 1 근처, 작을수록 수평을 잘 유지한다
 - 복귀 시간: 받침대 최대 기울기 뒤 받침대가 RECOVER_DEG 안으로 들어와 RECOVER_HOLD_S 동안 머물기까지 (s)
+- 면 가속도 RMS / 최대: 받침대 센서의 받침대 면 가속도 sqrt(trayAx² + trayAy²) (g). 내용물을 받침대 면을 따라
+  미는 정도이며 작을수록 쏠림이 적다. 관성 보상은 받침대를 일부러 기울이므로 기울기보다 이 값으로 비교한다.
+  trayAx_g 열이 없는 이전 기록은 '-'로 둔다.
 
 결과: <out>/results.md, 시험마다 <out>/<파일 이름>.svg, 동작마다 <out>/compare_<동작>.svg
 """
@@ -31,7 +34,7 @@ def tilt(roll, pitch):
 
 
 def load(path):
-    t, body, tray = [], [], []
+    t, body, tray, plane = [], [], [], []
     with path.open(encoding="utf-8") as f:
         for row in csv.DictReader(f):
             if not row.get("trayRoll"):
@@ -39,10 +42,12 @@ def load(path):
             t.append(int(row["ms"]) / 1000.0)
             body.append(tilt(float(row["roll"]), float(row["pitch"])))
             tray.append(tilt(float(row["trayRoll"]), float(row["trayPitch"])))
+            if row.get("trayAx_g"):
+                plane.append(math.hypot(float(row["trayAx_g"]), float(row["trayAy_g"])))
     if not t:
         return None
     t0 = t[0]
-    return [x - t0 for x in t], body, tray
+    return [x - t0 for x in t], body, tray, (plane if len(plane) == len(t) else None)
 
 
 def recovery_time(t, tray):
@@ -61,10 +66,12 @@ def recovery_time(t, tray):
     return None  # 기록이 끝날 때까지 돌아오지 않았다
 
 
-def metrics(t, body, tray):
+def metrics(t, body, tray, plane):
     body_max = max(body)
     tray_max = max(tray)
     return {
+        "plane_rms": math.sqrt(statistics.fmean(a * a for a in plane)) if plane else None,
+        "plane_max": max(plane) if plane else None,
         "body_max": body_max,
         "tray_max": tray_max,
         "tray_mean": statistics.fmean(tray),
@@ -132,7 +139,7 @@ def main():
     ymax = max(5.0, math.ceil(max(max(r["body_max"], r["tray_max"]) for r in runs) / 5) * 5)
 
     for r in runs:
-        t, body, tray = r["data"]
+        t, body, tray, _ = r["data"]
         title = f'{r["motion"]} · {MODE_NAMES.get(r["mode"], r["mode"])} · {r["trial"]}회'
         (out / f'{r["path"].stem}.svg').write_text(
             svg_doc([svg_panel(t, body, tray, 60, 50, 620, 200, ymax, title)], 290), encoding="utf-8")
@@ -141,10 +148,11 @@ def main():
     lines = ["# 모드 비교 결과", "",
              "기울기는 지면 기준 Roll·Pitch를 합친 크기 (deg). 감쇠율 = 받침대 최대 ÷ 박스 최대. "
              f"복귀 시간은 받침대가 {RECOVER_DEG:.0f}° 안으로 돌아와 {RECOVER_HOLD_S}초 머물기까지 (s), "
-             "'-'는 기록 안에 돌아오지 않음.", "",
+             "'-'는 기록 안에 돌아오지 않음. 면 가속도는 받침대 면을 따라 내용물을 미는 가속도 (g, 작을수록 좋음), "
+             "'-'는 해당 열이 없는 이전 기록.", "",
              "## 동작별 평균", "",
-             "| 동작 | 모드 | 횟수 | 박스 최대 | 받침대 최대 | 받침대 평균 | 감쇠율 | 복귀 시간 |",
-             "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+             "| 동작 | 모드 | 횟수 | 박스 최대 | 받침대 최대 | 받침대 평균 | 감쇠율 | 복귀 시간 | 면 가속도 RMS | 면 가속도 최대 |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for motion in motions:
         for mode in sorted({r["mode"] for r in runs if r["motion"] == motion}):
             group = [r for r in runs if r["motion"] == motion and r["mode"] == mode]
@@ -153,23 +161,25 @@ def main():
                 vals = [r[key] for r in group if r[key] is not None]
                 return statistics.fmean(vals) if vals else None
             lines.append(f'| {motion} | {MODE_NAMES.get(mode, mode)} | {len(group)} | {fmt(avg("body_max"))} | '
-                         f'{fmt(avg("tray_max"))} | {fmt(avg("tray_mean"))} | {fmt(avg("ratio"))} | {fmt(avg("recover"))} |')
+                         f'{fmt(avg("tray_max"))} | {fmt(avg("tray_mean"))} | {fmt(avg("ratio"))} | {fmt(avg("recover"))} | '
+                         f'{fmt(avg("plane_rms"), 3)} | {fmt(avg("plane_max"), 3)} |')
 
         # 동작마다 모드별 첫 시험을 위아래로 나란히 그린다.
         firsts = [min((r for r in runs if r["motion"] == motion and r["mode"] == mode), key=lambda r: r["trial"])
                   for mode in sorted({r["mode"] for r in runs if r["motion"] == motion})]
-        panels = [svg_panel(*r["data"], 60, 50 + i * 250, 620, 200, ymax,
+        panels = [svg_panel(*r["data"][:3], 60, 50 + i * 250, 620, 200, ymax,
                             f'{motion} · {MODE_NAMES.get(r["mode"], r["mode"])} · {r["trial"]}회')
                   for i, r in enumerate(firsts)]
         (out / f"compare_{motion}.svg").write_text(svg_doc(panels, 40 + 250 * len(panels)), encoding="utf-8")
 
     lines += ["", "## 시험별", "",
-              "| 파일 | 길이 (s) | 박스 최대 | 받침대 최대 | 받침대 평균 | 감쇠율 | 복귀 시간 | 그래프 |",
-              "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+              "| 파일 | 길이 (s) | 박스 최대 | 받침대 최대 | 받침대 평균 | 감쇠율 | 복귀 시간 | 면 가속도 RMS | 면 가속도 최대 | 그래프 |",
+              "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for r in runs:
         stem = r["path"].stem
         lines.append(f'| {stem} | {r["seconds"]:.1f} | {fmt(r["body_max"])} | {fmt(r["tray_max"])} | '
-                     f'{fmt(r["tray_mean"])} | {fmt(r["ratio"])} | {fmt(r["recover"])} | [svg](./{stem}.svg) |')
+                     f'{fmt(r["tray_mean"])} | {fmt(r["ratio"])} | {fmt(r["recover"])} | '
+                     f'{fmt(r["plane_rms"], 3)} | {fmt(r["plane_max"], 3)} | [svg](./{stem}.svg) |')
     lines += ["", "## 비교 그래프", ""]
     lines += [f"- {m}: [compare_{m}.svg](./compare_{m}.svg)" for m in motions]
     (out / "results.md").write_text("\n".join(lines) + "\n", encoding="utf-8")

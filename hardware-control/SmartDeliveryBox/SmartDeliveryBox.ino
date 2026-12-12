@@ -2,6 +2,7 @@
 // 서보 관련 상수는 모두 예상값이다. 실측 전이므로 받침대에 아무것도 올리지 않고 처음 시험한다.
 // 시리얼 모니터 115200 baud, 한 글자씩 보낸다.
 //   0 고정식  1 수평 유지  2 관성 보상  3 저크 보상. 서보가 꺼져 있으면 이때 켠다
+//          고정식은 받침대를 수평에 맞춰 기준을 잡은 뒤 서보를 그 위치에 고정하고 보정하지 않는다
 //   x      서보 끄기 (펄스를 멈춰 움직이지 않게 한다)
 //   a      진단: 두 센서 가속도(박스 축, g)를 한 줄 출력
 //   z      기준 다시 잡기: 받침대 센서로 받침대를 수평에 맞춘 채,
@@ -96,7 +97,7 @@ void readCommand() {
       if (!ready) { Serial.println(F("# not ready, wait for calibration")); continue; }
       setControlMode((ControlMode)(c - '0'));
       motorEnable(true);
-      if (c != '0') startReference();
+      startReference(); // 고정식도 받침대를 수평에 맞춘 뒤 그 위치에 고정한다
     }
     else if (c == 'a') printAccel = true;
     else if (c == 'z') {
@@ -224,7 +225,7 @@ void setup() {
   Serial.print(F("# mode "));
   Serial.println(modeName(controlMode()));
   motorPrintSettings();
-  Serial.println(F("ms,mode,roll,pitch,trayRoll,trayPitch,linX_g,linY_g,A_g,targetRoll,targetPitch,servoRoll,servoPitch,impact,sim"));
+  Serial.println(F("ms,mode,roll,pitch,trayRoll,trayPitch,linX_g,linY_g,A_g,targetRoll,targetPitch,servoRoll,servoPitch,impact,sim,trayAx_g,trayAy_g"));
   nextSample = micros();
   lastPrint = rateStart = millis();
   ready = true;
@@ -266,10 +267,10 @@ void loop() {
   }
   ImpactData impact = detectImpact(body);
   TargetAngle target = calculateTarget(body, impact);
-  bool leveling = refPending && motorEnabled() && controlMode() != MODE_FIXED;
+  bool leveling = refPending && motorEnabled();
   if (leveling) updateReference(body, tray, target, now); // 기준을 잡는 동안 받침대를 수평에 맞춘다
   else if (!motorEnabled()) motorStop(); // 꺼져 있으면 명령각도 가운데(0)에 둔다
-  else if (controlMode() == MODE_FIXED) motorNeutral();
+  else if (controlMode() == MODE_FIXED) motorHoldReference(); // 고정식: 기준 위치에 두고 보정하지 않는다
   else controlMotor(body, tray, target);
 
   bool lowG = impact.magnitude <= LOW_G_LIMIT;
@@ -289,7 +290,7 @@ void loop() {
     // 가상 데이터는 실측과 구분할 수 없으므로 대시보드에 보내지 않는다.
     if (!imuSim()) {
       bleSend(sendFlags, body.roll, body.pitch, sendAccel);
-      uint8_t state = (motorEnabled() ? STATE_SERVOS_ON : 0) | (refPending && motorEnabled() && controlMode() != MODE_FIXED ? STATE_REFERENCE : 0)
+      uint8_t state = (motorEnabled() ? STATE_SERVOS_ON : 0) | (refPending && motorEnabled() ? STATE_REFERENCE : 0)
                     | (motorFeedbackOn() ? STATE_FEEDBACK : 0) | (imuHasTray() ? STATE_TRAY : 0);
       bleSendState((uint8_t)controlMode(), state, tray.roll, tray.pitch,
                    servoRollDeg(), servoPitchDeg(), target.roll, target.pitch);
@@ -307,7 +308,10 @@ void loop() {
     Serial.print(target.roll, 2); Serial.print(','); Serial.print(target.pitch, 2); Serial.print(',');
     Serial.print(servoRollDeg(), 2); Serial.print(','); Serial.print(servoPitchDeg(), 2); Serial.print(',');
     Serial.print(impact.level); Serial.print(',');
-    Serial.println(imuSim() ? 1 : 0);
+    Serial.print(imuSim() ? 1 : 0); Serial.print(',');
+    // 받침대 면을 따라 내용물을 미는 가속도 (중력 성분 포함, 받침대 축). 받침대 센서가 없으면 비운다
+    if (tray.valid) { Serial.print(tray.ax, 3); Serial.print(','); Serial.println(tray.ay, 3); }
+    else Serial.println(',');
   }
   if (now - rateStart >= RATE_MS) printRate(now);
 

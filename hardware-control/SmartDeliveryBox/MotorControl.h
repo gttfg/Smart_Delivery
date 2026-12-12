@@ -8,7 +8,8 @@ bool motorEnabled();
 bool motorAtCenter(); // 두 서보 명령이 가운데(0)인지
 // 목표각(지면 기준)과 본체·받침대 자세로 서보를 움직인다. 각도·속도를 제한한다.
 void controlMotor(const SensorData& body, const SensorData& tray, const TargetAngle& target);
-void motorNeutral(); // 고정식: 천천히 가운데로 간다
+void motorNeutral(); // 천천히 가운데로 간다
+void motorHoldReference(); // 고정식: 기준을 잡을 때의 서보 위치에 머문다 (보정하지 않음)
 void motorStop();    // 오류: 지금 위치에서 멈추고 적분을 비운다
 float servoPitchDeg(); // 가운데 기준 현재 명령 (deg)
 float servoRollDeg();
