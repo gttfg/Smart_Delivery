@@ -23,6 +23,7 @@
 #include "ImpactResponse.h"
 #include "MotorControl.h"
 #include "BleLink.h"
+#include "TiltLed.h"
 
 const int LED = 25;
 const int RETRY_MS = 500;
@@ -205,6 +206,7 @@ void setup() {
   Serial.setTxBufferSize(1024); // 출력이 하드웨어 FIFO(128바이트)를 넘어도 기다리지 않게 한다
   Serial.begin(115200);
   pinMode(LED, OUTPUT);
+  tiltLedBegin();
   if (!motorBegin()) Serial.println(F("# servo PWM error"));
   bleBegin();
   delay(100); // 센서 전원이 안정될 시간
@@ -245,6 +247,7 @@ void loop() {
     // 오래된 값으로 제어하지 않는다. 서보는 지금 위치에서 멈춘다.
     motorStop();
     digitalWrite(LED, HIGH);
+    tiltLedOff(); // 오래된 기울기를 보여 주지 않는다
     if (printDue(now) && !imuSim()) bleSend(FLAG_SENSOR_ERROR, 0, 0, 0);
     if (++readFails >= READ_FAIL_MAX) {
       printSensorError(F("MPU6050 read")); // 코드 240(0xF0)이면 센서가 꺼졌다 켜져 절전 상태였다
@@ -284,6 +287,7 @@ void loop() {
     digitalWrite(LED, (now / 300) % 2);
   else digitalWrite(LED, LOW);
   if (leveling) digitalWrite(LED, HIGH); // 기준을 잡는 동안 켜 둔다. 꺼지면 기준이 잡힌 것이다
+  tiltLedUpdate(body.roll, body.pitch); // 박스 기울기를 LED 4개의 색으로 보여 준다
 
   if (printDue(now)) {
     // 대시보드에는 1차와 같은 형식으로 본체 자세를 보낸다 (docs/rules.md 7절)

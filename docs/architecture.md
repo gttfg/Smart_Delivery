@@ -31,7 +31,7 @@ flowchart TD
     D --> E
     E --> F[MG996R Pitch / Roll]
     F --> A
-    C --> G[LED / 시리얼 로그]
+    C --> G[LED / 기울기 표시 LED / 시리얼 로그]
     B -->|BLE| H[PC 웹 대시보드]
     C -->|BLE| H
     E -->|BLE 제어 상태| H
@@ -44,6 +44,7 @@ flowchart TD
 | 충격 감지 | 충격 후보와 강도 판단 | `ImpactDetection.h/.cpp` |
 | 충격 대응 | 수평 유지와 관성 보상 목표각 | `ImpactResponse.h/.cpp` |
 | 모터 제어 | 서보 구동, 각도·속도 제한 | `MotorControl.h/.cpp` |
+| 기울기 표시 | 본체 기울기를 WS2812 4개의 색으로 표시 | `TiltLed.h/.cpp` |
 | 공통 | 인터페이스, 통합 실행 | `Common.h`, `SmartDeliveryBox.ino` |
 
 ## 알려진 한계
