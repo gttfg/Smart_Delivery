@@ -86,9 +86,12 @@ void printSensorError(const __FlashStringHelper *what) {
   Serial.println(F("), retrying"));
 }
 
+// 시리얼과 웹(BLE) 명령을 같은 경로로 처리한다. 웹 명령은 BleLink.h에서 0~3, x, z만 받는다.
 void readCommand() {
-  while (Serial.available()) {
-    char c = Serial.read();
+  for (;;) {
+    char c;
+    if (Serial.available()) c = Serial.read();
+    else if (!bleTakeCommand(c)) break;
     if (c >= '0' && c <= '3') {
       if (!ready) { Serial.println(F("# not ready, wait for calibration")); continue; }
       setControlMode((ControlMode)(c - '0'));
@@ -284,7 +287,13 @@ void loop() {
   if (printDue(now)) {
     // 대시보드에는 1차와 같은 형식으로 본체 자세를 보낸다 (docs/rules.md 7절)
     // 가상 데이터는 실측과 구분할 수 없으므로 대시보드에 보내지 않는다.
-    if (!imuSim()) bleSend(sendFlags, body.roll, body.pitch, sendAccel);
+    if (!imuSim()) {
+      bleSend(sendFlags, body.roll, body.pitch, sendAccel);
+      uint8_t state = (motorEnabled() ? STATE_SERVOS_ON : 0) | (refPending && motorEnabled() && controlMode() != MODE_FIXED ? STATE_REFERENCE : 0)
+                    | (motorFeedbackOn() ? STATE_FEEDBACK : 0) | (imuHasTray() ? STATE_TRAY : 0);
+      bleSendState((uint8_t)controlMode(), state, tray.roll, tray.pitch,
+                   servoRollDeg(), servoPitchDeg(), target.roll, target.pitch);
+    }
     sendFlags = 0;
     sendAccel = impact.magnitude;
     Serial.print(now); Serial.print(',');

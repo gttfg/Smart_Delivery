@@ -194,6 +194,7 @@ float motorLevelTray(const SensorData& body, const SensorData& tray, const Targe
   return err;
 }
 
+bool motorFeedbackOn() { return feedback; }
 void motorSetFeedback(bool on) { feedback = on; pitchAxis.integ = rollAxis.integ = 0; }
 void motorPrintSettings() {
   Serial.print(F("# servos ")); Serial.print(enabled ? F("on") : F("off"));

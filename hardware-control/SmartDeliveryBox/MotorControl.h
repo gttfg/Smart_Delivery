@@ -17,6 +17,7 @@ float servoRollDeg();
 void motorFlipDir(bool pitch);
 void motorTrimCenter(bool pitch, int us);
 void motorSetFeedback(bool on);
+bool motorFeedbackOn();
 // 기준 자세(deg): 서보가 가운데일 때의 본체 자세. 제어는 이 자세에서 달라진 만큼만 보정한다
 void motorSetReference(float roll, float pitch); // 기준을 지금 본체 자세로 옮긴다 (서보 명령은 끊기지 않는다)
 void motorBeginLeveling(float roll, float pitch); // 기준 잡기 시작: 지금 자세와 서보각을 임시 기준으로 둔다
