@@ -102,6 +102,8 @@ Smart Delivery Box는 배달 중 급정거·급커브·충격으로 음식물이
   <sub>모바일 화면</sub>
 </p>
 
+실제 보드에 연결해 대시보드를 쓰는 화면 녹화: [demo.mp4](./images/dashboard/demo.mp4)
+
 ### 실행
 
 1. 저장소를 내려받습니다.
@@ -136,7 +138,7 @@ python tools/analyze_runs.py
 | 좌우 밀기 | 수평 유지 | 3 | 7.2° | 0.189 g | 0.590 g |
 | 좌우 밀기 | 관성 보상 | 3 | 10.3° | 0.189 g | 0.640 g |
 
-박스를 크게 기울이면 수평 유지가 받침대 기울기를 크게 줄입니다. 좌우로 밀 때는 두 능동 모드의 면 가속도 RMS가 고정식보다 약 14% 작지만, 회차마다 차이가 커서 확실한 차이라고 보기는 어렵습니다. 관성 보상은 지금 설정으로 수평 유지보다 나은 점이 보이지 않았습니다. 횟수와 조건의 한계는 [plan.md](./docs/plan.md)의 실험 결과에 있습니다. 전체 표와 그래프는 [results.md](./experiments/report/results.md)에 있습니다.
+박스를 크게 기울이면 수평 유지가 받침대 기울기를 크게 줄입니다. 좌우로 밀 때는 두 능동 모드의 면 가속도 RMS가 고정식보다 약 14% 작지만, 회차마다 차이가 커서 확실한 차이라고 보기는 어렵습니다. 관성 보상은 지금 설정으로 수평 유지보다 나은 점이 보이지 않았습니다. 횟수와 조건의 한계는 [plan.md](./docs/plan.md)의 실험 결과에 있습니다. 관성 보상 시험 영상은 [inertial-test-1.mp4](./images/experiments/inertial-test-1.mp4), [inertial-test-2.mp4](./images/experiments/inertial-test-2.mp4)입니다. 전체 표와 그래프는 [results.md](./experiments/report/results.md)에 있습니다.
 
 ---
 
