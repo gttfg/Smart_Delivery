@@ -143,22 +143,19 @@ void startReference() {
   Serial.println(F("# hold box still 3 s to set level reference"));
 }
 
-// 받침대 센서가 있으면 두 축 모두 받침대를 수평에 맞춘다. 없으면 서보를 가운데에 둔다.
-// 받침대가 맞춰진 채 박스가 REF_HOLD_MS 동안 가만히 있으면 지금 자세와 서보 위치를 기준으로 잡는다.
-void updateReference(const SensorData& body, const SensorData& tray, unsigned long now) {
+// 가운데에 닿은 뒤로는 박스 기울기를 바로 상쇄하면서, 받침대 센서가 있으면 받침대를 수평에 맞춘다.
+// 받침대가 맞춰진 채 박스가 REF_HOLD_MS 동안 가만히 있으면 지금 자세를 기준으로 잡는다. 그동안 LED가 켜져 있다.
+void updateReference(const SensorData& body, const SensorData& tray, const TargetAngle& target, unsigned long now) {
   // 먼저 서보를 가운데로 천천히 보낸다. 가운데에 닿은 뒤부터 받침대를 맞추고 시간을 센다.
   if (!motorAtCenter() && !refCentered) { motorNeutral(); refStillStart = refStart = now; return; }
-  refCentered = true;
-  float trayErr = 0;
-  if (imuHasTray()) {
-    trayErr = motorLevelTray(tray);
-    if (trayErr > REF_ABORT_DEG) {
-      motorEnable(false); // 오류 시 정지
-      refPending = false;
-      Serial.println(F("# cannot level tray (too far or servo at limit), servos off. send 1 to retry"));
-      return;
-    }
-  } else motorNeutral();
+  if (!refCentered) { refCentered = true; motorBeginLeveling(body.roll, body.pitch); }
+  float trayErr = motorLevelTray(body, tray, target, imuHasTray());
+  if (trayErr > REF_ABORT_DEG) {
+    motorEnable(false); // 오류 시 정지
+    refPending = false;
+    Serial.println(F("# cannot level tray (too far or servo at limit), servos off. send 1 to retry"));
+    return;
+  }
   bool still = trayErr < REF_LEVEL_DEG && fabsf(body.gx) < REF_STILL_DPS && fabsf(body.gy) < REF_STILL_DPS && fabsf(body.gz) < REF_STILL_DPS;
   if (!still || now - refStart < REF_SETTLE_MS) { refStillStart = now; return; }
   if (now - refStillStart < REF_HOLD_MS) return;
@@ -267,7 +264,7 @@ void loop() {
   ImpactData impact = detectImpact(body);
   TargetAngle target = calculateTarget(body, impact);
   bool leveling = refPending && motorEnabled() && controlMode() != MODE_FIXED;
-  if (leveling) updateReference(body, tray, now); // 기준을 잡는 동안 받침대를 수평에 맞춘다
+  if (leveling) updateReference(body, tray, target, now); // 기준을 잡는 동안 받침대를 수평에 맞춘다
   else if (!motorEnabled()) motorStop(); // 꺼져 있으면 명령각도 가운데(0)에 둔다
   else if (controlMode() == MODE_FIXED) motorNeutral();
   else controlMotor(body, tray, target);
@@ -282,6 +279,7 @@ void loop() {
   else if (fabsf(body.roll) >= TILT_LIMIT || fabsf(body.pitch) >= TILT_LIMIT)
     digitalWrite(LED, (now / 300) % 2);
   else digitalWrite(LED, LOW);
+  if (leveling) digitalWrite(LED, HIGH); // 기준을 잡는 동안 켜 둔다. 꺼지면 기준이 잡힌 것이다
 
   if (printDue(now)) {
     // 대시보드에는 1차와 같은 형식으로 본체 자세를 보낸다 (docs/rules.md 7절)

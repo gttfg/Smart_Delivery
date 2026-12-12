@@ -5,7 +5,7 @@
     python tools/record_run.py --port COM5 --mode 1 --motion tilt-roll --trial 1
 
 - 모드 숫자를 보내 서보를 켠다. 모드 1~3은 보드가 기준을 잡을 때까지 기다린 뒤 기록을 시작한다
-  (박스를 들고 5초쯤 가만히 있는다).
+  (박스를 들고 가만히 있는다. 보드 LED가 꺼지면 기준이 잡힌 것이다).
 - --no-command를 주면 명령을 보내지 않고 지금 상태를 기록만 한다.
 - 포트를 열 때 보드가 다시 켜지지 않도록 DTR/RTS를 끈다.
 - 저장: experiments/runs/<날짜>_<동작>_m<모드>_t<번호>.csv (CSV 형식은 docs/rules.md 9절)
@@ -48,7 +48,7 @@ def lines(port):
 
 
 def wait_reference(port):
-    print("기준을 기다립니다. 박스를 들고 5초쯤 가만히 계세요.")
+    print("기준을 기다립니다. 박스를 들고 가만히 계세요. 보드 LED가 꺼지면 기준이 잡힌 것입니다.")
     end = time.time() + REFERENCE_TIMEOUT_S
     while time.time() < end:
         line = lines(port)
@@ -93,7 +93,7 @@ def main():
             if args.mode == 0:
                 time.sleep(2.0)  # 서보가 가운데로 천천히 가는 시간
         port.reset_input_buffer()
-        print(f"기록 시작: {args.seconds:.0f}초 동안 '{args.motion}' 동작을 하세요.")
+        print(f"기록 시작: {args.seconds:.0f}초 동안 '{args.motion}' 동작을 하세요 (모드 1~3은 LED가 꺼진 때부터).")
         rows, notes = [], []
         end = time.time() + args.seconds
         while time.time() < end:
