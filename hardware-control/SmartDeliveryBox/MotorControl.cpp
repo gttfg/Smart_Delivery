@@ -111,8 +111,8 @@ void motorEnable(bool on) {
   enabled = on;
   pitchAxis.integ = rollAxis.integ = 0;
   if (on) {
-    // 다시 켤 때는 가운데에서 시작해 속도 제한을 지키며 움직인다.
-    pitchAxis.cmd = rollAxis.cmd = 0;
+    // 다시 켤 때는 마지막 명령 위치에서 시작한다. 서보는 꺼질 때 그 자리에 있으므로 튀지 않는다.
+    // 가운데로는 호출하는 쪽이 motorNeutral로 천천히 보낸다. 전원을 켠 직후에는 명령이 0(가운데)이다.
     pitchAxis.duty = rollAxis.duty = UINT32_MAX;
     lastUs = micros();
     flush(true);
@@ -123,6 +123,7 @@ void motorEnable(bool on) {
 }
 
 bool motorEnabled() { return enabled; }
+bool motorAtCenter() { return pitchAxis.cmd == 0 && rollAxis.cmd == 0; }
 
 void controlMotor(const SensorData& body, const SensorData& tray, const TargetAngle& target) {
   float dt = stepDt();

@@ -50,6 +50,7 @@ int readFails = 0;
 bool printAccel = false; // 진단: 다음 샘플의 두 센서 가속도를 한 번 출력한다
 bool refPending = false; // 기준을 잡는 중. 서보는 가운데에 둔다
 unsigned long refStillStart = 0, refStart = 0;
+bool refCentered = false; // 기준을 잡기 전에 서보가 가운데에 닿았는지
 uint8_t sendFlags = 0;
 float sendAccel = 1.0f;
 
@@ -138,12 +139,16 @@ void readCommand() {
 void startReference() {
   refPending = true;
   refStillStart = refStart = millis();
+  refCentered = false;
   Serial.println(F("# hold box still 3 s to set level reference"));
 }
 
 // 받침대 센서가 있으면 두 축 모두 받침대를 수평에 맞춘다. 없으면 서보를 가운데에 둔다.
 // 받침대가 맞춰진 채 박스가 REF_HOLD_MS 동안 가만히 있으면 지금 자세와 서보 위치를 기준으로 잡는다.
 void updateReference(const SensorData& body, const SensorData& tray, unsigned long now) {
+  // 먼저 서보를 가운데로 천천히 보낸다. 가운데에 닿은 뒤부터 받침대를 맞추고 시간을 센다.
+  if (!motorAtCenter() && !refCentered) { motorNeutral(); refStillStart = refStart = now; return; }
+  refCentered = true;
   float trayErr = 0;
   if (imuHasTray()) {
     trayErr = motorLevelTray(tray);

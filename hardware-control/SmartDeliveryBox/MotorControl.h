@@ -3,8 +3,9 @@
 #include "Common.h"
 
 bool motorBegin();   // 서보 PWM을 준비한다. 펄스는 내보내지 않아 서보가 움직이지 않는다
-void motorEnable(bool on); // 펄스 시작(가운데부터) / 멈춤(서보가 힘을 빼고 신호를 받지 않음)
+void motorEnable(bool on); // 펄스 시작(마지막 명령 위치부터) / 멈춤(서보가 힘을 빼고 신호를 받지 않음)
 bool motorEnabled();
+bool motorAtCenter(); // 두 서보 명령이 가운데(0)인지
 // 목표각(지면 기준)과 본체·받침대 자세로 서보를 움직인다. 각도·속도를 제한한다.
 void controlMotor(const SensorData& body, const SensorData& tray, const TargetAngle& target);
 void motorNeutral(); // 고정식: 천천히 가운데로 간다
