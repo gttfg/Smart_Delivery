@@ -2,9 +2,15 @@
 (() => {
   "use strict";
 
-  // hardware-control/Phase1Sensor/BleLink.h와 같아야 한다.
+  // hardware-control/Phase1Sensor/BleLink.h, hardware-control/SmartDeliveryBox/BleLink.h와 같아야 한다.
   const SERVICE_UUID = "7a2e0101-5c1d-4b8e-9f3a-2d6c8b1e4f70";
   const TX_UUID = "7a2e0102-5c1d-4b8e-9f3a-2d6c8b1e4f70";
+  // 능동 제어 스케치에만 있다. 없으면 제어 카드가 '제어 미지원'을 표시한다.
+  const STATE_UUID = "7a2e0103-5c1d-4b8e-9f3a-2d6c8b1e4f70";
+  const CMD_UUID = "7a2e0104-5c1d-4b8e-9f3a-2d6c8b1e4f70";
+  const STATE_VERSION = 1;
+  const STATE_BYTES = 16;
+  const COMMANDS = new Set(["0", "1", "2", "3", "x", "z"]);
 
   const PACKET_VERSION = 1;
   const PACKET_BYTES = 12;
@@ -26,6 +32,8 @@
   let phase = "idle";
   let device = null;
   let tx = null;
+  let stateChar = null; // 제어 상태 알림. 없으면 null
+  let cmdChar = null;   // 명령 쓰기. 없으면 null
   let lastMessageAt = null;
   let linkedAt = 0;
   let message = "";
@@ -137,9 +145,46 @@
     render();
   }
 
+  // 제어 상태 16바이트 (docs/rules.md 7절). 버전이나 길이가 다르면 null.
+  function parseState(view) {
+    if (!view || view.byteLength !== STATE_BYTES || view.getUint8(0) !== STATE_VERSION) return null;
+    const flags = view.getUint8(2);
+    const deg = (offset) => view.getInt16(offset, true) / 100;
+    return {
+      mode: view.getUint8(1),
+      servosOn: (flags & 0x01) !== 0,
+      reference: (flags & 0x02) !== 0,
+      feedback: (flags & 0x04) !== 0,
+      tray: (flags & 0x08) !== 0,
+      trayRoll: deg(4),
+      trayPitch: deg(6),
+      servoRoll: deg(8),
+      servoPitch: deg(10),
+      targetRoll: deg(12),
+      targetPitch: deg(14),
+    };
+  }
+
+  function onState(event) {
+    window.dispatchEvent(new CustomEvent("ble-control", { detail: { state: parseState(event.target.value), at: Date.now() } }));
+  }
+
+  // 제어 카드가 쓴다. available: 연결됐고 능동 제어 스케치인지. send: 명령 한 글자를 보낸다.
+  window.bleControl = {
+    available: () => phase === "connected" && cmdChar !== null && stateChar !== null,
+    async send(command) {
+      if (!COMMANDS.has(command) || !this.available()) throw new Error("unavailable");
+      await cmdChar.writeValueWithResponse(new TextEncoder().encode(command));
+    },
+  };
+
   function detach() {
     if (tx) tx.removeEventListener("characteristicvaluechanged", onMessage);
+    if (stateChar) stateChar.removeEventListener("characteristicvaluechanged", onState);
     tx = null;
+    stateChar = null;
+    cmdChar = null;
+    window.dispatchEvent(new CustomEvent("ble-control", { detail: { state: null, at: Date.now() } }));
     reading = null;
     badFormat = false;
     alertAt = { impact: 0, lowG: 0 };
@@ -158,7 +203,17 @@
     const service = await server.getPrimaryService(SERVICE_UUID);
     const characteristic = await service.getCharacteristic(TX_UUID);
     await characteristic.startNotifications();
-    return characteristic;
+    // 능동 제어 특성은 있으면 쓴다. 1차 스케치에는 없다.
+    let control = null;
+    try {
+      const state = await service.getCharacteristic(STATE_UUID);
+      const cmd = await service.getCharacteristic(CMD_UUID);
+      await state.startNotifications();
+      control = { state, cmd };
+    } catch {
+      control = null;
+    }
+    return { characteristic, control };
   }
 
   function closeGatt(target) {
@@ -169,7 +224,7 @@
   // 연결에 성공하면 true. 그사이 취소되었으면 결과를 버린다.
   async function link(target, id) {
     try {
-      const characteristic = await withTimeout(open(target));
+      const { characteristic, control } = await withTimeout(open(target));
       if (id !== attempt) {
         if (phase === "idle") closeGatt(target);
         return false;
@@ -178,6 +233,11 @@
       detach();
       tx = characteristic;
       tx.addEventListener("characteristicvaluechanged", onMessage);
+      if (control) {
+        stateChar = control.state;
+        cmdChar = control.cmd;
+        stateChar.addEventListener("characteristicvaluechanged", onState);
+      }
       linkedAt = Date.now();
       setPhase("connected", `${target.name || "ESP32"}에 연결했습니다. 새로고침하거나 창을 닫으면 끊깁니다.`);
       return true;

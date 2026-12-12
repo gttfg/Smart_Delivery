@@ -360,7 +360,7 @@ svg {
 .dashboard-grid {
   display: grid;
   margin-top: 24px;
-  grid-template-columns: minmax(0, 1.65fr) minmax(300px, 0.75fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(270px, 0.8fr) minmax(280px, 0.75fr);
   gap: 22px;
 }
 
@@ -798,6 +798,123 @@ svg {
 
 .sensor-card {
   box-shadow: none;
+}
+
+/* 능동 제어 카드 */
+.control-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.control-card[data-state="live"] .live-label {
+  border-color: rgba(207, 48, 44, 0.18);
+  color: var(--green);
+}
+
+.mode-switch {
+  display: grid;
+  margin-top: 18px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fffaf6;
+  padding: 5px;
+}
+
+.mode-button,
+.control-button {
+  min-height: 40px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  word-break: keep-all;
+}
+
+.mode-button.is-active {
+  border-color: var(--green);
+  background: var(--green);
+  color: #fff;
+}
+
+.mode-button:disabled,
+.control-button:disabled {
+  color: #b3a7a2;
+  cursor: default;
+}
+
+.mode-button.is-active:disabled {
+  color: #fff;
+}
+
+.control-note {
+  min-height: 51px;
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 17px;
+  word-break: keep-all;
+}
+
+.control-note.is-warn {
+  color: var(--green);
+  font-weight: 700;
+}
+
+.control-values {
+  margin: 4px 0 0;
+}
+
+.control-values div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+
+.control-values dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.control-values dt small {
+  display: block;
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+.control-values dd {
+  margin: 0;
+  font-family: "Segoe UI", sans-serif;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.control-actions {
+  display: grid;
+  margin-top: auto;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.control-button {
+  border-color: var(--line);
+  background: #f6f0ed;
+}
+
+.control-button.is-stop:not(:disabled) {
+  border-color: var(--green);
+  background: var(--green);
+  color: #fff;
 }
 
 .live-label {
@@ -1916,6 +2033,19 @@ svg {
 
   .dashboard-main .device-meta div {
     padding: 6px 0;
+  }
+
+  .dashboard-main .control-values div {
+    padding: 6px 0;
+  }
+
+  .dashboard-main .mode-switch {
+    margin-top: 12px;
+  }
+
+  .dashboard-main .control-note {
+    min-height: 34px;
+    margin-top: 8px;
   }
 
   .dashboard-main .sensor-list {

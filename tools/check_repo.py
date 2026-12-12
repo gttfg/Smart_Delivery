@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RULES = "docs/rules.md"
 SKETCH = "hardware-control/Phase1Sensor/Phase1Sensor.ino"
 BLE_LINK = "hardware-control/Phase1Sensor/BleLink.h"
+CONTROL_LINK = "hardware-control/SmartDeliveryBox/BleLink.h"
 REQUIRED = [
     "README.md", "AGENTS.md", "CLAUDE.md", "docs/product.md", RULES,
     "docs/architecture.md", "docs/plan.md", "docs/decisions.md", SKETCH, BLE_LINK,
@@ -67,6 +68,20 @@ def check_contract():
         web = re.search(rf"{name} = (\w+);", ble)
         if not board or not web or int(board.group(1), 0) != int(web.group(1), 0):
             errors.append(f"{name}가 스케치와 대시보드에서 다름")
+    # 능동 제어 스케치: 센서 묶음은 1차와 같고, 제어 상태·명령 특성이 더 있다.
+    control = read(CONTROL_LINK)
+    for name in ("SERVICE_UUID", "TX_UUID", "STATE_UUID", "CMD_UUID"):
+        board = re.search(rf'{name}\[\] = "([^"]+)"', control)
+        web = re.search(rf'{name} = "([^"]+)"', ble)
+        if not board or not web or board.group(1) != web.group(1) or board.group(1) not in rules:
+            errors.append(f"{name}가 능동 제어 스케치, 대시보드, 문서에서 다름")
+    board = re.search(r"STATE_VERSION = (\w+);", control)
+    web = re.search(r"STATE_VERSION = (\w+);", ble)
+    if not board or not web or int(board.group(1), 0) != int(web.group(1), 0):
+        errors.append("STATE_VERSION이 능동 제어 스케치와 대시보드에서 다름")
+    size = re.search(r"sizeof\(BleState\) == (\d+)", control)
+    if not size or f"STATE_BYTES = {size.group(1)};" not in ble:
+        errors.append("제어 상태 크기가 능동 제어 스케치와 대시보드에서 다름")
     size = re.search(r"sizeof\(BlePacket\) == (\d+)", link)
     if not size or f"PACKET_BYTES = {size.group(1)};" not in ble:
         errors.append("BLE 묶음 크기가 스케치와 대시보드에서 다름")

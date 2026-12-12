@@ -147,6 +147,32 @@
             </div>
           </section>
 
+          <section class="panel-card control-card" id="control-card" aria-labelledby="control-title">
+            <div class="panel-title">
+              <div>
+                <span class="section-kicker">ACTIVE CONTROL</span>
+                <h2 id="control-title">능동 제어</h2>
+              </div>
+              <span class="live-label"><i></i> <span id="control-live">연결 필요</span></span>
+            </div>
+            <div class="mode-switch" role="group" aria-label="제어 모드">
+              <button class="mode-button" type="button" data-mode="0" data-command="0" aria-pressed="false" disabled>고정식</button>
+              <button class="mode-button" type="button" data-mode="1" data-command="1" aria-pressed="false" disabled>수평 유지</button>
+              <button class="mode-button" type="button" data-mode="2" data-command="2" aria-pressed="false" disabled>관성 보상</button>
+            </div>
+            <p class="control-note" id="control-note" role="status">ESP32에 연결하면 조작할 수 있습니다.</p>
+            <dl class="control-values">
+              <div><dt>현재 동작</dt><dd id="control-mode">--</dd></div>
+              <div><dt>받침대 기울기 <small>좌우 / 앞뒤</small></dt><dd id="control-tray">--°</dd></div>
+              <div><dt>서보 각도 <small>좌우 / 앞뒤</small></dt><dd id="control-servo">--°</dd></div>
+              <div><dt>보상 목표각 <small>좌우 / 앞뒤</small></dt><dd id="control-target">--°</dd></div>
+            </dl>
+            <div class="control-actions">
+              <button class="control-button" type="button" data-command="z" disabled>기준 다시 잡기</button>
+              <button class="control-button is-stop" type="button" data-command="x" disabled>서보 끄기</button>
+            </div>
+          </section>
+
           <aside class="side-panel" aria-label="센서 및 장치 정보">
             <section class="panel-card device-card">
               <div class="panel-title">
@@ -347,6 +373,7 @@
     <script src="app.js?v=3"></script>
     <script src="recorder.js?v=3"></script>
     <script src="ble.js?v=3"></script>
+    <script src="control.js?v=3"></script>
     <script src="tilt-chart.js?v=3"></script>
     <script src="drive-samples.js?v=3"></script>
     <script src="history.js?v=3"></script>

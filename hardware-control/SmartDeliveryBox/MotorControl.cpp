@@ -125,13 +125,17 @@ void motorEnable(bool on) {
 bool motorEnabled() { return enabled; }
 bool motorAtCenter() { return pitchAxis.cmd == 0 && rollAxis.cmd == 0; }
 
-void controlMotor(const SensorData& body, const SensorData& tray, const TargetAngle& target) {
-  float dt = stepDt();
+// 피드포워드와 피드백으로 서보를 움직인다. 각도·속도 한계를 지킨다.
+static void drive(const SensorData& body, const SensorData& tray, const TargetAngle& target, float dt) {
   float p = axisCommand(pitchAxis, target.pitch, body.pitch, refPitch, refCmdPitch, tray.pitch, tray.gy, dt);
   float r = axisCommand(rollAxis, target.roll, body.roll, refRoll, refCmdRoll, tray.roll, tray.gx, dt);
   moveTo(pitchAxis, p, SERVO_RATE_DPS, dt);
   moveTo(rollAxis, r, SERVO_RATE_DPS, dt);
   flush(false);
+}
+
+void controlMotor(const SensorData& body, const SensorData& tray, const TargetAngle& target) {
+  drive(body, tray, target, stepDt());
 }
 
 void motorNeutral() {
@@ -156,28 +160,41 @@ void motorTrimCenter(bool pitch, int us) {
   Axis &a = pitch ? pitchAxis : rollAxis;
   a.centerUs = constrain(a.centerUs + us, PULSE_MIN_US, PULSE_MAX_US);
 }
+// 기준을 지금 본체 자세로 옮긴다. 피드포워드가 끊기지 않게 그만큼 기준 서보각에 더한다.
 void motorSetReference(float roll, float pitch) {
+  refCmdRoll += refRoll - roll; refCmdPitch += refPitch - pitch;
   refRoll = roll; refPitch = pitch;
-  refCmdRoll = rollAxis.cmd; refCmdPitch = pitchAxis.cmd;
 }
 
-// 받침대 센서 Roll·Pitch가 0(처음 맞춘 수평)이 되도록 두 서보를 천천히 움직인다.
-// 각도·속도 한계는 그대로 지킨다. 돌려주는 값: 두 축 중 큰 받침대 오차 (deg).
-// 오차가 너무 크거나 서보가 한계에 닿으면 움직이지 않고 LEVEL_ABORT_DEG보다 큰 값을 돌려준다.
-float motorLevelTray(const SensorData& tray) {
-  float dt = stepDt();
+// 기준 잡기 시작: 지금 본체 자세와 서보각을 임시 기준으로 둔다. 이때부터 박스 기울기는 바로 상쇄한다.
+void motorBeginLeveling(float roll, float pitch) {
+  refRoll = roll; refPitch = pitch;
+  refCmdRoll = rollAxis.cmd; refCmdPitch = pitchAxis.cmd;
   pitchAxis.integ = rollAxis.integ = 0;
-  float err = fmaxf(fabsf(tray.roll), fabsf(tray.pitch));
-  if (err > LEVEL_ABORT_DEG || fabsf(rollAxis.cmd) >= SERVO_LIMIT_DEG || fabsf(pitchAxis.cmd) >= SERVO_LIMIT_DEG)
-    return LEVEL_ABORT_DEG + 1;
-  float rr = constrain(-LEVEL_GAIN * tray.roll, -LEVEL_RATE_DPS, LEVEL_RATE_DPS);
-  float rp = constrain(-LEVEL_GAIN * tray.pitch, -LEVEL_RATE_DPS, LEVEL_RATE_DPS);
-  moveTo(rollAxis, rollAxis.cmd + rr * dt, LEVEL_RATE_DPS, dt);
-  moveTo(pitchAxis, pitchAxis.cmd + rp * dt, LEVEL_RATE_DPS, dt);
-  flush(false);
+}
+
+// 기준을 잡는 동안: 박스 기울기는 평소처럼 바로 상쇄하고(피드포워드), 받침대 센서가 0(처음 맞춘 수평)이
+// 되도록 기준 서보각만 천천히 옮긴다. 그래서 기다리는 중에 박스를 기울여도 서보가 한계까지 쫓아가지 않는다.
+// 각도·속도 한계는 그대로 지킨다. 돌려주는 값: 두 축 중 큰 받침대 오차 (deg).
+// 오차가 너무 크거나 기준 서보각이 한계에 닿으면(처짐을 맞출 수 없음) LEVEL_ABORT_DEG보다 큰 값을 돌려준다.
+// 받침대 센서가 없으면 기준 서보각을 옮기지 않는다.
+float motorLevelTray(const SensorData& body, const SensorData& tray, const TargetAngle& target, bool useTray) {
+  float dt = stepDt();
+  float err = 0;
+  if (useTray) {
+    err = fmaxf(fabsf(tray.roll), fabsf(tray.pitch));
+    if (err > LEVEL_ABORT_DEG || fabsf(refCmdRoll) >= SERVO_LIMIT_DEG || fabsf(refCmdPitch) >= SERVO_LIMIT_DEG)
+      return LEVEL_ABORT_DEG + 1;
+    refCmdRoll += constrain(-LEVEL_GAIN * tray.roll, -LEVEL_RATE_DPS, LEVEL_RATE_DPS) * dt;
+    refCmdPitch += constrain(-LEVEL_GAIN * tray.pitch, -LEVEL_RATE_DPS, LEVEL_RATE_DPS) * dt;
+    refCmdRoll = constrain(refCmdRoll, -SERVO_LIMIT_DEG, SERVO_LIMIT_DEG);
+    refCmdPitch = constrain(refCmdPitch, -SERVO_LIMIT_DEG, SERVO_LIMIT_DEG);
+  }
+  drive(body, tray, target, dt);
   return err;
 }
 
+bool motorFeedbackOn() { return feedback; }
 void motorSetFeedback(bool on) { feedback = on; pitchAxis.integ = rollAxis.integ = 0; }
 void motorPrintSettings() {
   Serial.print(F("# servos ")); Serial.print(enabled ? F("on") : F("off"));
